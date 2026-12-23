@@ -24,6 +24,9 @@ export function Header({
 }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [activeHash, setActiveHash] = useState<string>("#overview");
+
+  const hasRouteActive = navItems.some((item) => item.isActive);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -31,6 +34,43 @@ export function Header({
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  useEffect(() => {
+    if (hasRouteActive) return;
+
+    const sectionIds = navItems
+      .filter((item) => item.href.startsWith("#"))
+      .map((item) => item.href.slice(1));
+
+    const elements = sectionIds
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => el !== null);
+
+    if (elements.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+        if (visible[0]?.target.id) {
+          setActiveHash(`#${visible[0].target.id}`);
+        }
+      },
+      { rootMargin: "-20% 0px -55% 0px", threshold: [0.1, 0.4, 0.7] }
+    );
+
+    for (const el of elements) observer.observe(el);
+    return () => observer.disconnect();
+  }, [navItems, hasRouteActive]);
+
+  const isNavItemActive = (item: NavItem) => {
+    if (item.isActive) return true;
+    if (!hasRouteActive && item.href.startsWith("#")) {
+      return activeHash === item.href;
+    }
+    return false;
+  };
 
   return (
     <>
@@ -75,20 +115,23 @@ export function Header({
             aria-label="Primary navigation"
             className="hidden xl:flex items-center gap-1 rounded-full bg-surface border border-border px-2 py-1.5"
           >
-            {navItems.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={item.isActive ? "page" : undefined}
-                className={`rounded-full px-3.5 py-2 text-[13.5px] font-medium transition-all duration-150 whitespace-nowrap ${
-                  item.isActive
-                    ? "bg-primary text-white shadow-sm"
-                    : "text-ink/80 hover:bg-white hover:text-primary-dark hover:shadow-sm"
-                }`}
-              >
-                {item.label}
-              </Link>
-            ))}
+            {navItems.map((item) => {
+              const active = isNavItemActive(item);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className={`rounded-full px-3.5 py-2 text-[13.5px] font-medium transition-all duration-150 whitespace-nowrap ${
+                    active
+                      ? "bg-primary text-white shadow-sm"
+                      : "text-ink/80 hover:bg-white hover:text-primary-dark hover:shadow-sm"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
           </nav>
 
           {/* Compact Laptop Navigation */}
@@ -96,20 +139,23 @@ export function Header({
             aria-label="Primary navigation"
             className="hidden lg:flex xl:hidden items-center gap-0.5 rounded-full bg-surface border border-border px-1.5 py-1"
           >
-            {navItems.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={item.isActive ? "page" : undefined}
-                className={`rounded-full px-2.5 py-1.5 text-[12.5px] font-medium transition-all duration-150 whitespace-nowrap ${
-                  item.isActive
-                    ? "bg-primary text-white shadow-sm"
-                    : "text-ink/80 hover:bg-white hover:text-primary-dark"
-                }`}
-              >
-                {item.compactLabel ?? item.label}
-              </Link>
-            ))}
+            {navItems.map((item) => {
+              const active = isNavItemActive(item);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className={`rounded-full px-2.5 py-1.5 text-[12.5px] font-medium transition-all duration-150 whitespace-nowrap ${
+                    active
+                      ? "bg-primary text-white shadow-sm"
+                      : "text-ink/80 hover:bg-white hover:text-primary-dark"
+                  }`}
+                >
+                  {item.compactLabel ?? item.label}
+                </Link>
+              );
+            })}
           </nav>
 
           {/* Actions */}

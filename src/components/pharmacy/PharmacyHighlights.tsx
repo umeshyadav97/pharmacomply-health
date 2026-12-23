@@ -11,58 +11,60 @@ export function PharmacyHighlights({
   pharmacy,
   totalPublishedRecords,
 }: PharmacyHighlightsProps) {
+  const licenceCount = pharmacy.licences.length;
+
   const highlights = [
     {
       href: "#details",
       icon: Building2,
-      title: "Pharmacy Information",
-      description: `${pharmacy.contact.city}, ${pharmacy.contact.state} premises profile`,
+      title: "Pharmacy",
+      description: "Premises information",
     },
     {
-      href: "#details",
+      href: "#licences",
       icon: FileCheck2,
-      title: "Drug Licence Details",
-      description: `${pharmacy.licences.length} ${
-        pharmacy.licences.length === 1 ? "licence record" : "licence records"
-      } listed`,
+      title: "Licences",
+      description: `${licenceCount} published ${licenceCount === 1 ? "licence" : "licences"}`,
     },
     {
       href: "#pharmacist",
       icon: UserRound,
-      title: "Registered Pharmacist",
-      description: "Credentials and pharmacy council info",
+      title: "Pharmacist",
+      description: "Registered professional",
     },
     {
       href: `/p/${pharmacy.slug}/medicine-stock`,
       icon: Clock3,
       title: "Medicine Stock",
-      description: `${totalPublishedRecords} published records · Weekly update`,
+      description: `${totalPublishedRecords} published ${
+        totalPublishedRecords === 1 ? "record" : "records"
+      }`,
     },
   ];
 
   return (
     <section
-      aria-label="Quick information highlights"
-      className="py-5 md:py-7 border-b border-border bg-white"
+      aria-label="Quick information shortcuts"
+      className="py-4 md:py-5 border-b border-border bg-white"
     >
       <div className="page-container">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
           {highlights.map((item) => {
             const Icon = item.icon;
             return (
               <Link
                 key={item.title}
                 href={item.href}
-                className="group flex items-start sm:items-center gap-3.5 rounded-2xl border border-border bg-white p-3.5 sm:p-4 transition-all duration-200 hover:bg-mint-surface hover:border-primary/30 hover:shadow-card min-w-0"
+                className="group flex items-center gap-3 rounded-2xl border border-border bg-white px-3.5 py-3 transition-all duration-200 hover:bg-mint-surface hover:border-primary/30 hover:shadow-card min-w-0 min-h-[56px]"
               >
-                <span className="flex h-11 w-11 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-2xl bg-mint text-primary transition-all duration-200 group-hover:bg-primary group-hover:text-white">
-                  <Icon className="h-5 w-5" aria-hidden="true" />
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-mint text-primary transition-all duration-200 group-hover:bg-primary group-hover:text-white">
+                  <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
                 </span>
                 <div className="min-w-0">
-                  <h2 className="text-[13.5px] sm:text-[14px] font-bold text-ink leading-snug">
+                  <h2 className="text-[13.5px] font-bold text-ink leading-snug">
                     {item.title}
                   </h2>
-                  <p className="mt-0.5 text-[12px] sm:text-[12.5px] text-muted leading-snug wrap-anywhere">
+                  <p className="text-[12px] text-muted leading-snug tabular-nums truncate">
                     {item.description}
                   </p>
                 </div>

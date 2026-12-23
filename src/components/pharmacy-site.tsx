@@ -54,6 +54,7 @@ export function PharmacySite({ pharmacy }: PharmacySiteProps) {
         <HeroSection
           pharmacy={pharmacy}
           totalPublishedRecords={publishedStock.length}
+          freshness={freshness}
         />
         <PharmacyHighlights
           pharmacy={pharmacy}
@@ -69,15 +70,13 @@ export function PharmacySite({ pharmacy }: PharmacySiteProps) {
           totalPublishedRecords={publishedStock.length}
           freshness={freshness}
         />
-        <div className="pt-[var(--section-space)]">
-          <PharmacyQRCode
-            slug={pharmacy.slug}
-            pharmacyName={pharmacy.name}
-            shortName={pharmacy.shortName}
-            publicBaseUrl={pharmacy.websiteSettings.publicBaseUrl}
-            qrDarkColor={theme.primaryDark}
-          />
-        </div>
+        <PharmacyQRCode
+          slug={pharmacy.slug}
+          pharmacyName={pharmacy.name}
+          publicBaseUrl={pharmacy.websiteSettings.publicBaseUrl}
+          customDomain={pharmacy.websiteSettings.customDomain}
+          qrDarkColor={theme.primaryDark}
+        />
         <ContactSection pharmacy={pharmacy} />
       </main>
 

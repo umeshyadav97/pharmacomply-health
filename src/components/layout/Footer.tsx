@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Clock3, Mail, MapPin, Phone, Pill, ShieldCheck } from "lucide-react";
+import { Clock3, Mail, Phone, Pill } from "lucide-react";
 import { formatTelHref } from "@/lib/pharmacy-resolver";
 import type { NavItem } from "@/lib/navigation";
 import type { Pharmacy } from "@/types/pharmacy";
@@ -14,13 +14,13 @@ export function Footer({ pharmacy, navItems, homeHref = "#overview" }: FooterPro
   const year = new Date().getFullYear();
 
   return (
-    <footer className="w-full bg-surface border-t border-border pt-12 pb-8 md:pt-14 md:pb-10">
+    <footer className="w-full bg-surface border-t border-border pt-10 pb-7 md:pt-12 md:pb-8">
       <div className="page-container">
-        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-12 lg:gap-10 pb-10 border-b border-border">
+        <div className="grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-12 lg:gap-8 pb-8 border-b border-border">
           {/* Pharmacy identity */}
           <div className="sm:col-span-2 lg:col-span-5 min-w-0">
             <Link href={homeHref} className="inline-flex items-center gap-3 max-w-full">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-primary text-white">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-primary text-white">
                 {pharmacy.logoUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -32,33 +32,21 @@ export function Footer({ pharmacy, navItems, homeHref = "#overview" }: FooterPro
                   <Pill className="h-5 w-5" aria-hidden="true" />
                 )}
               </span>
-              <div className="min-w-0">
-                <p className="text-[16px] font-bold text-ink leading-tight wrap-anywhere">
-                  {pharmacy.name}
-                </p>
-                <p className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-muted mt-0.5">
-                  Public Pharmacy Information
-                </p>
-              </div>
+              <span className="text-[15.5px] font-bold text-ink leading-tight wrap-anywhere">
+                {pharmacy.name}
+              </span>
             </Link>
 
-            <p className="mt-4 max-w-sm text-[13.5px] leading-relaxed text-muted">
-              This page publishes pharmacy profile details, registered pharmacist information and
-              weekly medicine stock updates for convenient public viewing.
+            <p className="mt-3 max-w-sm text-[13.5px] leading-relaxed text-muted">
+              This page provides publicly available pharmacy profile details, registered
+              pharmacist information and published medicine stock updates.
             </p>
-
-            <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-mint border border-primary/20 px-3 py-1.5 text-[12px] font-medium text-primary-dark">
-              <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
-              <span>Information portal · Not an online store</span>
-            </div>
           </div>
 
-          {/* Quick links */}
+          {/* Navigation */}
           <div className="lg:col-span-3 min-w-0">
-            <h3 className="text-[12px] font-bold uppercase tracking-[0.12em] text-ink mb-4">
-              Navigation
-            </h3>
-            <ul className="flex flex-col gap-2.5">
+            <h3 className="text-[13px] font-bold text-ink mb-3">Navigation</h3>
+            <ul className="flex flex-col gap-2">
               {navItems.map((item) => (
                 <li key={item.href}>
                   <Link
@@ -76,16 +64,10 @@ export function Footer({ pharmacy, navItems, homeHref = "#overview" }: FooterPro
             </ul>
           </div>
 
-          {/* Address & Contact */}
+          {/* Compact Contact */}
           <div className="lg:col-span-4 min-w-0">
-            <h3 className="text-[12px] font-bold uppercase tracking-[0.12em] text-ink mb-4">
-              Pharmacy Contact
-            </h3>
-            <ul className="flex flex-col gap-3 text-[13.5px] text-muted">
-              <li className="flex items-start gap-2.5 min-w-0">
-                <MapPin className="h-4 w-4 shrink-0 text-primary mt-0.5" aria-hidden="true" />
-                <span className="wrap-anywhere leading-relaxed">{pharmacy.contact.address}</span>
-              </li>
+            <h3 className="text-[13px] font-bold text-ink mb-3">Contact</h3>
+            <ul className="flex flex-col gap-2.5 text-[13.5px] text-muted">
               <li className="flex items-center gap-2.5 min-w-0">
                 <Phone className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                 <a
@@ -114,21 +96,17 @@ export function Footer({ pharmacy, navItems, homeHref = "#overview" }: FooterPro
           </div>
         </div>
 
-        {/* Bottom disclaimer bar */}
-        <div className="pt-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between text-[12px] text-muted">
+        {/* Bottom bar */}
+        <div className="pt-5 flex flex-col gap-2.5 md:flex-row md:items-center md:justify-between text-[12px] text-muted">
           <p className="max-w-2xl leading-relaxed">
-            <strong className="font-semibold text-ink/85">Disclaimer:</strong> This website
-            displays information published by the pharmacy for general public reference only. It
-            does not offer medical advice or online medicine sales.
-            {pharmacy.isDemoData
-              ? " Currently showing sample demo data — replace before publishing."
-              : ""}
+            Public information disclaimer: Details on this website are published by the pharmacy
+            for reference only and do not constitute medical advice or online medicine sales.
+            {pharmacy.isDemoData ? " Currently showing demo data." : ""}
           </p>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 shrink-0">
             <span>© {year} {pharmacy.shortName ?? pharmacy.name}</span>
-            <span className="inline-flex items-center gap-1.5 font-medium text-ink">
-              Powered by{" "}
-              <span className="font-bold text-primary">PharmaComply</span>
+            <span className="font-medium text-ink">
+              Powered by <span className="font-bold text-primary">PharmaComply</span>
             </span>
           </div>
         </div>
