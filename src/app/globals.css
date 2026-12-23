@@ -1,0 +1,251 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Tenant-configurable pharmacy branding tokens (PharmaComply Emerald defaults) */
+  --pharmacy-primary: #08765b;
+  --pharmacy-primary-dark: #075b46;
+  --pharmacy-secondary: #15966d;
+  --pharmacy-mint: #eaf5ed;
+  --pharmacy-mint-surface: #f3f8f2;
+  --pharmacy-surface: #f7f9f6;
+  --pharmacy-background: #ffffff;
+  --pharmacy-text: #18352c;
+  --pharmacy-muted: #718078;
+  --pharmacy-border: #e7eee8;
+  --pharmacy-accent: #e8c75a;
+
+  /* Semantic color aliases bound to active pharmacy theme */
+  --color-primary: var(--pharmacy-primary);
+  --color-primary-dark: var(--pharmacy-primary-dark);
+  --color-secondary: var(--pharmacy-secondary);
+  --color-mint: var(--pharmacy-mint);
+  --color-mint-surface: var(--pharmacy-mint-surface);
+  --color-surface: var(--pharmacy-surface);
+  --color-background: var(--pharmacy-background);
+  --color-text: var(--pharmacy-text);
+  --color-muted: var(--pharmacy-muted);
+  --color-border: var(--pharmacy-border);
+  --color-accent: var(--pharmacy-accent);
+  --font-plus-jakarta: "Plus Jakarta Sans";
+
+  /* Fixed semantic status colors (never overridden by pharmacy branding) */
+  --status-available-bg: #eaf5ed;
+  --status-available-text: #0a6247;
+  --status-available-border: #c9e4d1;
+  --status-available-dot: #15966d;
+
+  --status-limited-bg: #fef7e0;
+  --status-limited-text: #7a5a08;
+  --status-limited-border: #f0df9e;
+  --status-limited-dot: #c78e18;
+
+  --status-out-bg: #fdf1ef;
+  --status-out-text: #8a2c22;
+  --status-out-border: #f5d5d0;
+  --status-out-dot: #c24739;
+
+  /* Fluid layout & spacing tokens */
+  --container-max: 1260px;
+  --container-gutter: clamp(14px, 3vw, 28px);
+  --section-space: clamp(3rem, 6vw, 5.25rem);
+}
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+    overflow-x: clip;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--color-background);
+    color: var(--color-text);
+    font-family: var(--font-plus-jakarta), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    line-height: 1.55;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    color: var(--color-text);
+    letter-spacing: -0.025em;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  button,
+  a,
+  input,
+  select {
+    font: inherit;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}
+
+/* Fluid layout helpers */
+.page-container {
+  width: min(var(--container-max), calc(100% - (var(--container-gutter) * 2)));
+  margin-inline: auto;
+}
+
+.section-py {
+  padding-block: var(--section-space);
+}
+
+.hero-title {
+  font-size: clamp(1.95rem, 3.85vw, 3.55rem);
+  line-height: 1.08;
+  letter-spacing: -0.032em;
+}
+
+.section-title {
+  font-size: clamp(1.55rem, 2.6vw, 2.25rem);
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+
+.wrap-anywhere {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* Responsive medicine card grid */
+.medicine-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.125rem;
+}
+
+@media (max-width: 1180px) {
+  .medicine-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+  }
+}
+
+@media (max-width: 767px) {
+  .medicine-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+}
+
+@media (max-width: 374px) {
+  .medicine-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.875rem;
+  }
+}
+
+/* Hide scrollbars cleanly for horizontal filter chips on mobile */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Lightweight micro-interactions & animations */
+@keyframes float-gentle {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes float-gentle-delayed {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(5px);
+  }
+}
+
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.animate-float-a {
+  animation: float-gentle 5.5s ease-in-out infinite;
+}
+
+.animate-float-b {
+  animation: float-gentle-delayed 6.5s ease-in-out infinite;
+}
+
+.animate-fade-in-up {
+  animation: fade-in-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(90deg, #eff4f0 25%, #e3ece5 50%, #eff4f0 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+/* Subtle dot pattern for emerald surfaces */
+.emerald-grid-accent {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-float-a,
+  .animate-float-b,
+  .animate-fade-in-up,
+  .skeleton-shimmer {
+    animation: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+}
