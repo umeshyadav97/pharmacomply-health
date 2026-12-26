@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PharmacySite } from "@/components/pharmacy-site";
-import { getAllPharmacySlugs, resolvePharmacyBySlug } from "@/lib/pharmacy-resolver";
+import { getPublicPharmacyBySlug } from "@/lib/supabase/pharmacy-repository";
 
-export function generateStaticParams() {
-  return getAllPharmacySlugs().map((slug) => ({ slug }));
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
@@ -13,7 +11,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const pharmacy = resolvePharmacyBySlug(slug);
+  const pharmacy = await getPublicPharmacyBySlug(slug);
 
   if (!pharmacy) {
     return { title: "Pharmacy Not Found | PharmaComply" };
@@ -31,7 +29,7 @@ export default async function PharmacyPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const pharmacy = resolvePharmacyBySlug(slug);
+  const pharmacy = await getPublicPharmacyBySlug(slug);
 
   if (!pharmacy) {
     notFound();

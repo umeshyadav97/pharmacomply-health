@@ -1,12 +1,13 @@
-export type StockStatus =
-  | "Available"
-  | "Limited Stock"
-  | "Out of Stock";
+export type StockStatus = "Available" | "Limited Stock" | "Out of Stock";
 
 /** Domain alias for backward compatibility across helper signatures. */
 export type StockAvailability = StockStatus;
 
-export type StockUpdateFrequency = "Weekly" | "Daily" | "Fortnightly" | "Monthly";
+export type StockUpdateFrequency =
+  | "Weekly"
+  | "Daily"
+  | "Fortnightly"
+  | "Monthly";
 
 export interface MedicineStock {
   id: string;

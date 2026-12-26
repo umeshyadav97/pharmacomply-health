@@ -3,16 +3,13 @@ import { notFound } from "next/navigation";
 import { MedicineStockPage } from "@/components/medicine-stock/MedicineStockPage";
 import {
   computeStockFreshness,
-  getAllPharmacySlugs,
   getPublishedStockRecords,
   hasOptionalMrpDisclosure,
   hasVerifiedHospitalPriceDisclosure,
-  resolvePharmacyBySlug,
 } from "@/lib/pharmacy-resolver";
+import { getPublicPharmacyBySlug } from "@/lib/supabase/pharmacy-repository";
 
-export function generateStaticParams() {
-  return getAllPharmacySlugs().map((slug) => ({ slug }));
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
@@ -20,7 +17,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const pharmacy = resolvePharmacyBySlug(slug);
+  const pharmacy = await getPublicPharmacyBySlug(slug);
 
   if (!pharmacy) {
     return { title: "Medicine Stock Not Found | PharmaComply" };
@@ -38,7 +35,7 @@ export default async function PharmacyMedicineStockRoute({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const pharmacy = resolvePharmacyBySlug(slug);
+  const pharmacy = await getPublicPharmacyBySlug(slug);
 
   if (!pharmacy) {
     notFound();
