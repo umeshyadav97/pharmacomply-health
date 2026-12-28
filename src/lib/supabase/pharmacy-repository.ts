@@ -170,18 +170,17 @@ function mapLicence(row: PublicDrugLicenceRow): DrugLicence {
   };
 }
 
-function mapPharmacist(row: PublicPharmacistRow | undefined): PharmacistInfo {
-  if (!row) {
-    return FALLBACK_PHARMACIST;
-  }
-
+function mapPharmacist(row: PublicPharmacistRow): PharmacistInfo {
   return {
+    id: row.id,
     fullName: row.full_name,
     registrationNumber: row.registration_number,
-    council: row.council,
+    council: row.council ?? "",
     qualification: row.qualification ?? undefined,
     photoUrl: toSafeMediaUrl(row.photo_path),
     availabilityNote: row.availability_note ?? undefined,
+    isPrimary: row.is_primary === true,
+    sortOrder: row.sort_order ?? 0,
   };
 }
 
@@ -312,7 +311,8 @@ export const getPublicPharmacyBySlug = cache(
         .select(PHARMACIST_COLUMNS)
         .eq("pharmacy_id", profile.id)
         .order("is_primary", { ascending: false })
-        .order("sort_order", { ascending: true }),
+        .order("sort_order", { ascending: true })
+        .order("full_name", { ascending: true }),
       supabase
         .from("pharmacy_settings")
         .select(PHARMACY_SETTINGS_COLUMNS)
@@ -380,6 +380,15 @@ export const getPublicPharmacyBySlug = cache(
     const publicationRow = (publicationResult.data ?? null) as StockPublicationRow | null;
     const medicineRows = (medicinesResult.data ?? []) as PublicMedicineRow[];
 
+    const seenPharmacistIds = new Set<string>();
+    const pharmacists = pharmacistRows
+      .filter((row) => {
+        if (seenPharmacistIds.has(row.id)) return false;
+        seenPharmacistIds.add(row.id);
+        return true;
+      })
+      .map(mapPharmacist);
+
     const licences = licenceRows.map(mapLicence);
     const stockMeta = mapStockMeta(publicationRow, settingsRow);
     const stock = stockMeta.isPublished ? medicineRows.map(mapMedicine) : [];
@@ -415,7 +424,8 @@ export const getPublicPharmacyBySlug = cache(
       licenceHolderName:
         licences.find((licence) => licence.holderName.trim().length > 0)?.holderName ??
         "Not listed",
-      pharmacist: mapPharmacist(pharmacistRows[0]),
+      pharmacist: pharmacists[0] ?? FALLBACK_PHARMACIST,
+      pharmacists,
       stock,
       stockMeta,
       websiteSettings: mapWebsiteSettings(profile.slug, settingsRow),

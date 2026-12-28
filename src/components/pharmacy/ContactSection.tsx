@@ -54,9 +54,15 @@ export function ContactSection({ pharmacy }: ContactSectionProps) {
                     size="lg"
                     fullWidthOnMobile
                   >
-                    <Navigation className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <Navigation
+                      className="h-4 w-4 shrink-0"
+                      aria-hidden="true"
+                    />
                     <span>Get Directions</span>
-                    <ExternalLink className="h-3.5 w-3.5 shrink-0 opacity-80" aria-hidden="true" />
+                    <ExternalLink
+                      className="h-3.5 w-3.5 shrink-0 opacity-80"
+                      aria-hidden="true"
+                    />
                   </ButtonLink>
                 ) : null}
               </div>
@@ -70,7 +76,9 @@ export function ContactSection({ pharmacy }: ContactSectionProps) {
                     <Phone className="h-4 w-4" aria-hidden="true" />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-[11px] font-medium text-mint/75">Phone</p>
+                    <p className="text-[11px] font-medium text-mint/75">
+                      Phone
+                    </p>
                     <a
                       href={formatTelHref(pharmacy.contact.phone)}
                       className="mt-0.5 block text-[15px] font-bold text-white hover:text-accent transition-colors wrap-anywhere"
@@ -85,7 +93,9 @@ export function ContactSection({ pharmacy }: ContactSectionProps) {
                     <MapPin className="h-4 w-4" aria-hidden="true" />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-[11px] font-medium text-mint/75">Address</p>
+                    <p className="text-[11px] font-medium text-mint/75">
+                      Address
+                    </p>
                     <p className="mt-0.5 text-[13.5px] text-white leading-relaxed wrap-anywhere">
                       {pharmacy.contact.address}
                     </p>
@@ -97,7 +107,9 @@ export function ContactSection({ pharmacy }: ContactSectionProps) {
                     <Clock3 className="h-4 w-4" aria-hidden="true" />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-[11px] font-medium text-mint/75">Opening hours</p>
+                    <p className="text-[11px] font-medium text-mint/75">
+                      Opening hours
+                    </p>
                     <p className="mt-0.5 text-[13.5px] text-white wrap-anywhere">
                       {pharmacy.contact.hours}
                     </p>

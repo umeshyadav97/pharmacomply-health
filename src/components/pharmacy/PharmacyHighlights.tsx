@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Building2, Clock3, FileCheck2, UserRound } from "lucide-react";
+import { Building2, ClipboardList, FileCheck2, UserRound } from "lucide-react";
 import type { Pharmacy } from "@/types/pharmacy";
 
 type PharmacyHighlightsProps = {
@@ -12,33 +12,37 @@ export function PharmacyHighlights({
   totalPublishedRecords,
 }: PharmacyHighlightsProps) {
   const licenceCount = pharmacy.licences.length;
+  const pharmacistCount =
+    pharmacy.pharmacists !== undefined
+      ? pharmacy.pharmacists.length
+      : pharmacy.pharmacist
+        ? 1
+        : 0;
 
   const highlights = [
     {
       href: "#details",
       icon: Building2,
-      title: "Pharmacy",
-      description: "Premises information",
+      title: "Pharmacy Details",
+      description: "Premises & hours",
     },
     {
       href: "#licences",
       icon: FileCheck2,
-      title: "Licences",
-      description: `${licenceCount} published ${licenceCount === 1 ? "licence" : "licences"}`,
+      title: "Drug Licences",
+      description: `${licenceCount} ${licenceCount === 1 ? "record" : "records"}`,
     },
     {
       href: "#pharmacist",
       icon: UserRound,
-      title: "Pharmacist",
-      description: "Registered professional",
+      title: pharmacistCount === 1 ? "Pharmacist" : "Pharmacists",
+      description: `${pharmacistCount} registered`,
     },
     {
       href: `/p/${pharmacy.slug}/medicine-stock`,
-      icon: Clock3,
+      icon: ClipboardList,
       title: "Medicine Stock",
-      description: `${totalPublishedRecords} published ${
-        totalPublishedRecords === 1 ? "record" : "records"
-      }`,
+      description: `${totalPublishedRecords} published`,
     },
   ];
 
@@ -61,7 +65,7 @@ export function PharmacyHighlights({
                   <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
                 </span>
                 <div className="min-w-0">
-                  <h2 className="text-[13.5px] font-bold text-ink leading-snug">
+                  <h2 className="text-[13.5px] font-bold text-ink leading-snug truncate">
                     {item.title}
                   </h2>
                   <p className="text-[12px] text-muted leading-snug tabular-nums truncate">

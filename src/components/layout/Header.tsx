@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Menu, Phone, Pill } from "lucide-react";
+import { Menu, Phone } from "lucide-react";
 import { formatTelHref } from "@/lib/pharmacy-resolver";
 import type { NavItem } from "@/lib/navigation";
 import { MobileNavigation } from "@/components/layout/MobileNavigation";
@@ -13,7 +13,21 @@ type HeaderProps = {
   phone: string;
   navItems: NavItem[];
   homeHref?: string;
+  variant?: "default" | "hero-floating";
 };
+
+function MedicalCrossIcon({ className = "h-5 w-5" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M9.75 3.5A1.75 1.75 0 0 1 11.5 1.75h1A1.75 1.75 0 0 1 14.25 3.5v6.25h6.25a1.75 1.75 0 0 1 1.75 1.75v1a1.75 1.75 0 0 1-1.75 1.75h-6.25v6.25a1.75 1.75 0 0 1-1.75 1.75h-1a1.75 1.75 0 0 1-1.75-1.75v-6.25H3.5a1.75 1.75 0 0 1-1.75-1.75v-1A1.75 1.75 0 0 1 3.5 9.75h6.25V3.5Z" />
+    </svg>
+  );
+}
 
 export function Header({
   pharmacyName,
@@ -21,12 +35,14 @@ export function Header({
   phone,
   navItems,
   homeHref = "#overview",
+  variant = "default",
 }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [activeHash, setActiveHash] = useState<string>("#overview");
 
   const hasRouteActive = navItems.some((item) => item.isActive);
+  void variant;
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -75,20 +91,20 @@ export function Header({
   return (
     <>
       <header
-        className={`sticky top-0 z-40 w-full transition-all duration-200 border-b ${
+        className={`sticky top-0 z-40 w-full transition-colors duration-200 border-b ${
           scrolled
-            ? "bg-white/95 backdrop-blur-md border-border shadow-[0_6px_24px_-18px_rgba(7,91,70,0.28)]"
+            ? "bg-white/95 backdrop-blur-md border-border shadow-sm"
             : "bg-white border-transparent"
         }`}
       >
         <div className="page-container min-h-[68px] md:min-h-[78px] flex items-center justify-between gap-3 md:gap-6 py-2">
-          {/* Brand lockup */}
+          {/* Pharmacy identity */}
           <Link
             href={homeHref}
-            className="flex items-center gap-2.5 sm:gap-3 min-w-0 max-w-[68%] sm:max-w-[55%] lg:max-w-[290px] group"
+            className="flex items-center gap-2.5 sm:gap-3 min-w-0 max-w-[66%] sm:max-w-[55%] lg:max-w-[290px] group"
             aria-label={`${pharmacyName} home`}
           >
-            <span className="relative flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-primary text-white shadow-[0_6px_16px_-6px_rgba(7,91,70,0.5)] transition-transform duration-200 group-hover:scale-105">
+            <span className="relative flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-mint text-primary border border-primary/15 transition-transform duration-200 group-hover:scale-105">
               {logoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -97,14 +113,14 @@ export function Header({
                   className="h-full w-full object-cover"
                 />
               ) : (
-                <Pill className="h-5 w-5" aria-hidden="true" />
+                <MedicalCrossIcon className="h-[19px] w-[19px]" />
               )}
             </span>
             <span className="min-w-0 flex flex-col">
-              <span className="truncate text-[15px] sm:text-[16px] font-bold text-ink leading-tight">
+              <span className="truncate text-[14.5px] sm:text-[15.5px] font-bold text-ink leading-tight">
                 {pharmacyName}
               </span>
-              <span className="truncate text-[10px] sm:text-[10.5px] font-semibold uppercase tracking-[0.12em] text-muted mt-0.5">
+              <span className="truncate text-[9.5px] sm:text-[10px] font-semibold uppercase tracking-[0.12em] text-muted mt-0.5">
                 Public Pharmacy Profile
               </span>
             </span>
@@ -113,7 +129,7 @@ export function Header({
           {/* Desktop Navigation Pill Bar */}
           <nav
             aria-label="Primary navigation"
-            className="hidden xl:flex items-center gap-1 rounded-full bg-surface border border-border px-2 py-1.5"
+            className="hidden xl:flex items-center gap-1 rounded-full bg-surface border border-border px-1.5 py-1.5"
           >
             {navItems.map((item) => {
               const active = isNavItemActive(item);
@@ -162,7 +178,7 @@ export function Header({
           <div className="flex items-center gap-2 shrink-0">
             <a
               href={formatTelHref(phone)}
-              className="hidden md:inline-flex items-center gap-2 min-h-[42px] rounded-full bg-primary px-4 lg:px-5 py-2 text-[13px] font-semibold text-white whitespace-nowrap shadow-[0_8px_18px_-8px_rgba(7,91,70,0.5)] transition-all duration-200 hover:bg-primary-dark active:scale-[0.98]"
+              className="hidden md:inline-flex items-center gap-2 min-h-[42px] rounded-full bg-primary px-4 lg:px-5 py-2 text-[13px] font-semibold text-white whitespace-nowrap shadow-[0_8px_18px_-8px_rgba(7,91,70,0.48)] transition-all duration-200 hover:bg-primary-dark active:scale-[0.98]"
             >
               <Phone className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Contact Pharmacy</span>
@@ -171,9 +187,9 @@ export function Header({
             <a
               href={formatTelHref(phone)}
               aria-label={`Call ${pharmacyName}`}
-              className="md:hidden flex h-11 w-11 items-center justify-center rounded-full bg-mint text-primary-dark border border-primary/20 transition-colors hover:bg-primary hover:text-white"
+              className="md:hidden flex h-10 w-10 items-center justify-center rounded-full bg-mint text-primary-dark border border-primary/20 transition-colors hover:bg-primary hover:text-white"
             >
-              <Phone className="h-[18px] w-[18px]" aria-hidden="true" />
+              <Phone className="h-[17px] w-[17px]" aria-hidden="true" />
             </a>
 
             <button
@@ -182,7 +198,7 @@ export function Header({
               aria-label="Open navigation menu"
               aria-expanded={menuOpen}
               aria-controls="mobile-navigation-drawer"
-              className="lg:hidden flex h-11 w-11 items-center justify-center rounded-full border border-border bg-white text-ink transition-colors hover:bg-mint-surface hover:text-primary-dark"
+              className="lg:hidden flex h-10 w-10 items-center justify-center rounded-full border border-border bg-white text-ink transition-colors hover:bg-mint-surface hover:text-primary-dark cursor-pointer"
             >
               <Menu className="h-5 w-5" aria-hidden="true" />
             </button>

@@ -1,4 +1,3 @@
-import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { HeroSection } from "@/components/pharmacy/HeroSection";
@@ -37,11 +36,6 @@ export function PharmacySite({ pharmacy }: PharmacySiteProps) {
         Skip to main content
       </a>
 
-      <AnnouncementBar
-        text={pharmacy.websiteSettings.announcementText}
-        isDemoData={pharmacy.isDemoData}
-      />
-
       <Header
         pharmacyName={pharmacy.name}
         logoUrl={pharmacy.logoUrl}
@@ -63,6 +57,7 @@ export function PharmacySite({ pharmacy }: PharmacySiteProps) {
         <PharmacyDetails pharmacy={pharmacy} />
         <PharmacistProfile
           pharmacist={pharmacy.pharmacist}
+          pharmacists={pharmacy.pharmacists}
           pharmacyName={pharmacy.name}
         />
         <MedicineStockSummaryCTA

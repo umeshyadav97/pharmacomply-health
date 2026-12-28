@@ -75,7 +75,7 @@ export interface PublicPharmacistRow {
   pharmacy_id: string;
   full_name: string;
   registration_number: string;
-  council: string;
+  council: string | null;
   qualification: string | null;
   photo_path: string | null;
   availability_note: string | null;

@@ -70,12 +70,15 @@ export type DrugLicence = {
 };
 
 export type PharmacistInfo = {
+  id?: string;
   fullName: string;
   registrationNumber: string;
   council: string;
   qualification?: string;
   photoUrl?: string;
   availabilityNote?: string;
+  isPrimary?: boolean;
+  sortOrder?: number;
   isDemoData?: boolean;
 };
 
@@ -160,6 +163,8 @@ export type Pharmacy = {
   licences: DrugLicence[];
   licenceHolderName: string;
   pharmacist: PharmacistInfo;
+  /** Full list of published pharmacists for this pharmacy (preserves `pharmacist` for backward compatibility). */
+  pharmacists?: PharmacistInfo[];
   stock: MedicineStock[];
   stockMeta: StockUpdate;
   websiteSettings: PharmacyWebsiteSettings;
