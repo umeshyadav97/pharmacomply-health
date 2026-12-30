@@ -59,7 +59,7 @@ export function StockFreshnessIndicator({
           <span>Last Updated: {freshness.lastUpdatedDisplay}</span>
           <Badge tone={tone}>{freshness.label}</Badge>
         </span>
-        <span className="opacity-90">{freshness.summary}</span>
+        <span className="hidden sm:inline opacity-90">{freshness.summary}</span>
       </div>
     </div>
   );

@@ -30,7 +30,7 @@ export function PharmacyQRCode({
     const resolvedUrl = customDomain
       ? `https://${customDomain}`
       : typeof window !== "undefined" && window.location.origin
-        ? `${window.location.origin}/p/${slug}`
+        ? `${window.location.origin}/${slug}`
         : publicBaseUrl;
 
     setPublicUrl(resolvedUrl);

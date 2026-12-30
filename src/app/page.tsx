@@ -1,2 +1,2 @@
 import { redirect } from "next/navigation";
-export default function Home() { redirect("/p/krishna-medical"); }
+export default function Home() { redirect("/krishna-medical"); }

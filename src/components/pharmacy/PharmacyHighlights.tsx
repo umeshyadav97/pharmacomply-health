@@ -39,7 +39,7 @@ export function PharmacyHighlights({
       description: `${pharmacistCount} registered`,
     },
     {
-      href: `/p/${pharmacy.slug}/medicine-stock`,
+      href: `/${pharmacy.slug}/medicine-stock`,
       icon: ClipboardList,
       title: "Medicine Stock",
       description: `${totalPublishedRecords} published`,

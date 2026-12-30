@@ -41,7 +41,7 @@ export function PharmacySite({ pharmacy }: PharmacySiteProps) {
         logoUrl={pharmacy.logoUrl}
         phone={pharmacy.contact.phone}
         navItems={navItems}
-        homeHref={`/p/${pharmacy.slug}`}
+        homeHref={`/${pharmacy.slug}`}
       />
 
       <main id="main-content" className="flex-1 w-full">
@@ -75,7 +75,7 @@ export function PharmacySite({ pharmacy }: PharmacySiteProps) {
         <ContactSection pharmacy={pharmacy} />
       </main>
 
-      <Footer pharmacy={pharmacy} navItems={navItems} homeHref={`/p/${pharmacy.slug}`} />
+      <Footer pharmacy={pharmacy} navItems={navItems} homeHref={`/${pharmacy.slug}`} />
     </div>
   );
 }

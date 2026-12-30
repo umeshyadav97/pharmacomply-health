@@ -23,9 +23,11 @@ Operational notes, known issues, and verification checklists for the `pharmacomp
 ## 2. Public Data Flow Architecture
 
 - **Routes (both `dynamic = "force-dynamic"`):**
-  - `/` redirects to `/p/krishna-medical` (`src/app/page.tsx`).
-  - `/p/[slug]` (`src/app/p/[slug]/page.tsx`) → `<PharmacySite />`.
-  - `/p/[slug]/medicine-stock` (`src/app/p/[slug]/medicine-stock/page.tsx`) → `<MedicineStockPage />`.
+  - `/` redirects to `/krishna-medical` (`src/app/page.tsx`).
+  - `/[slug]` (`src/app/[slug]/page.tsx`) → `<PharmacySite />`.
+  - `/[slug]/medicine-stock` (`src/app/[slug]/medicine-stock/page.tsx`) → `<MedicineStockPage />`.
+  - Legacy `/p/:slug` and `/p/:slug/medicine-stock` permanently redirect (`308`) via `next.config.ts` `redirects()`.
+  - `src/lib/supabase/pharmacy-repository.ts` validates slugs (`/^[a-z0-9]+(?:-[a-z0-9]+)*$/`) and blocks reserved paths (`admin`, `login`, `api`, `p`, `images`, etc.) before querying Supabase.
 - **Server-only repository:** `src/lib/supabase/pharmacy-repository.ts`
   - Uses `src/lib/supabase/server.ts` (`createServerClient` + `await cookies()`).
   - Wrapped in React `cache()` so `generateMetadata()` and the page component share one lookup per request.
@@ -98,7 +100,8 @@ Negative check: `public_pharmacy_profiles` query for `slug = 'does-not-exist-che
 - `docs/RUNBOOK.md` — recorded both completed permission fixes, post-fix verification results, and remaining work.
 
 ### Minor Data Observations (No Changes Made)
-- `pharmacy_settings.public_base_url` is set to `https://pharmacomply.health` (without `/p/{slug}`). On the client, `PharmacyQRCode.tsx` uses `window.location.origin + /p/${slug}` when `custom_domain` is `null`; SSR fallback uses `public_base_url`.
+- `pharmacy_settings.public_base_url` is set to `https://pharmacomply.health` (without `/{slug}`). `buildPublicBaseUrl()` appends `/{slug}` (and strips any legacy `/p/{slug}`), and `PharmacyQRCode.tsx` uses `window.location.origin + /${slug}` when `custom_domain` is `null`.
+- Verify the separate Admin Portal repository generates QR codes and preview links without the legacy `/p/` prefix.
 - `pharmacy_settings.theme` uses exact camelCase keys matching `PharmacyTheme`. Note that `mint` is `#34D399` (`krishna-medical`) and `#60A5FA` (`balaji-medical-store`) — slightly more saturated than the default soft mint `#EAF5ED` (kept untouched).
 
 ### Remaining Work & Risks

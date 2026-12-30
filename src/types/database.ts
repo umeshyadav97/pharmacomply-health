@@ -42,8 +42,8 @@ export interface PublicMedicineRow {
   id: string;
   pharmacy_id: string;
   name: string;
-  strength: string;
-  dosage_form: string;
+  strength: string | null;
+  dosage_form: string | null;
   brand_name: string | null;
   generic_name: string | null;
   manufacturer: string | null;
@@ -96,6 +96,16 @@ export interface PharmacySettingsRow {
   custom_domain: string | null;
   subdomain: string | null;
   theme: Json | null;
+}
+
+export interface PharmacyDisplaySettingsRow {
+  pharmacy_id: string;
+  show_medicine_stock: boolean | null;
+  show_quantities: boolean | null;
+  show_medicine_brand_name: boolean | null;
+  show_medicine_generic_name: boolean | null;
+  show_medicine_manufacturer: boolean | null;
+  show_last_stock_update: boolean | null;
 }
 
 export interface StockPublicationRow {

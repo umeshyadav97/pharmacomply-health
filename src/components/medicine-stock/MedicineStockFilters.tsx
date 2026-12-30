@@ -23,6 +23,7 @@ type MedicineStockFiltersProps = {
   sortDirection: StockSortDirection;
   onSortChange: (field: StockSortField, direction: StockSortDirection) => void;
   showAvailabilityFilter: boolean;
+  showLastStockUpdate?: boolean;
   hasActiveFilters: boolean;
   onResetFilters: () => void;
   totalFiltered: number;
@@ -47,6 +48,7 @@ export function MedicineStockFilters({
   sortDirection,
   onSortChange,
   showAvailabilityFilter,
+  showLastStockUpdate = true,
   hasActiveFilters,
   onResetFilters,
   totalFiltered,
@@ -162,8 +164,12 @@ export function MedicineStockFilters({
           >
             <option value="name:asc">Name (A → Z)</option>
             <option value="name:desc">Name (Z → A)</option>
-            <option value="lastUpdated:desc">Newest first</option>
-            <option value="lastUpdated:asc">Oldest first</option>
+            {showLastStockUpdate ? (
+              <>
+                <option value="lastUpdated:desc">Newest first</option>
+                <option value="lastUpdated:asc">Oldest first</option>
+              </>
+            ) : null}
           </select>
         </div>
       </div>

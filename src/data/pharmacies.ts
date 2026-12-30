@@ -306,7 +306,7 @@ export const pharmacies: Record<string, Pharmacy> = {
       showHospitalPriceDisclosure: false,
       stockUpdateFrequency: "Weekly",
       disclosureModeLabel: "Configurable weekly stock status disclosure",
-      publicBaseUrl: "https://pharmacomply.example/p/krishna-medical",
+      publicBaseUrl: "https://pharmacomply.example/krishna-medical",
       subdomain: "krishna-medical.pharmacomply.example",
     },
     // No `theme` override — intentionally verifies the default PharmaComply theme fallback.
@@ -478,7 +478,7 @@ export const pharmacies: Record<string, Pharmacy> = {
       showHospitalPriceDisclosure: false,
       stockUpdateFrequency: "Weekly",
       disclosureModeLabel: "Configurable weekly stock status disclosure",
-      publicBaseUrl: "https://pharmacomply.example/p/sharma-medical",
+      publicBaseUrl: "https://pharmacomply.example/sharma-medical",
       subdomain: "sharma-medical.pharmacomply.example",
     },
     // Custom Deep Teal tenant theme — demonstrates dynamic branding without overriding semantic status colors.
@@ -554,7 +554,7 @@ export const pharmacies: Record<string, Pharmacy> = {
       showHospitalPriceDisclosure: false,
       stockUpdateFrequency: "Weekly",
       disclosureModeLabel: "Configurable weekly stock status disclosure",
-      publicBaseUrl: "https://pharmacomply.example/p/verma-care",
+      publicBaseUrl: "https://pharmacomply.example/verma-care",
       subdomain: "verma-care.pharmacomply.example",
     },
     // Custom Deep Forest-Sage tenant theme

@@ -113,6 +113,61 @@ export function hasOptionalMrpDisclosure(
   return records.some((item) => typeof item.mrp === "number" && Number.isFinite(item.mrp));
 }
 
+export type HospitalDisclosureCompleteness = {
+  totalRecords: number;
+  completeRecords: number;
+  incompleteRecords: number;
+  missingManufacturer: number;
+  missingBrandName: number;
+  missingGenericName: number;
+  missingPtr: number;
+  missingPtc: number;
+};
+
+/**
+ * Checks completeness of the five reported hospital/in-patient medicine disclosure
+ * fields without inventing values or treating missing prices as zero.
+ */
+export function computeHospitalDisclosureCompleteness(
+  records: MedicineStock[]
+): HospitalDisclosureCompleteness {
+  let missingManufacturer = 0;
+  let missingBrandName = 0;
+  let missingGenericName = 0;
+  let missingPtr = 0;
+  let missingPtc = 0;
+  let incompleteRecords = 0;
+
+  for (const item of records) {
+    const noMfg = !item.manufacturer || !item.manufacturer.trim();
+    const noBrand = !item.brandName || !item.brandName.trim();
+    const noGeneric = !item.genericName || !item.genericName.trim();
+    const noPtr = typeof item.ptr !== "number" || !Number.isFinite(item.ptr);
+    const noPtc = typeof item.ptc !== "number" || !Number.isFinite(item.ptc);
+
+    if (noMfg) missingManufacturer++;
+    if (noBrand) missingBrandName++;
+    if (noGeneric) missingGenericName++;
+    if (noPtr) missingPtr++;
+    if (noPtc) missingPtc++;
+
+    if (noMfg || noBrand || noGeneric || noPtr || noPtc) {
+      incompleteRecords++;
+    }
+  }
+
+  return {
+    totalRecords: records.length,
+    completeRecords: records.length - incompleteRecords,
+    incompleteRecords,
+    missingManufacturer,
+    missingBrandName,
+    missingGenericName,
+    missingPtr,
+    missingPtc,
+  };
+}
+
 /**
  * Returns true only when a pharmacy is configured as a qualifying
  * hospital/in-patient pharmacy AND has verified numeric PTR/PTC values on at least one record.

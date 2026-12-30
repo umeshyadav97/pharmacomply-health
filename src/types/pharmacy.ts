@@ -14,8 +14,12 @@ export interface MedicineStock {
 
   // Required fields for the application workflow
   name: string;
-  strength: string;
-  dosageForm: string;
+  strength?: string | null;
+  dosageForm?: string | null;
+
+  // Optional stock quantity fields (only exposed when `show_quantities` is enabled)
+  quantity?: number | null;
+  stockUnit?: string | null;
 
   // Optional fields
   brandName?: string | null;
@@ -104,6 +108,12 @@ export type PharmacyThemeOverride = Partial<PharmacyTheme>;
 
 export type PharmacyWebsiteSettings = {
   announcementText?: string;
+  showMedicineStock?: boolean;
+  showQuantities?: boolean;
+  showMedicineBrandName?: boolean;
+  showMedicineGenericName?: boolean;
+  showMedicineManufacturer?: boolean;
+  showLastStockUpdate?: boolean;
   showStockStatus: boolean;
   showCategoryFilters: boolean;
   /** Keep optional until the exact retail website disclosure requirement is confirmed. */

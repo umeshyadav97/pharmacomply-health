@@ -2,6 +2,7 @@ import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import type {
   Json,
+  PharmacyDisplaySettingsRow,
   PharmacySettingsRow,
   PublicDrugLicenceRow,
   PublicMedicineRow,
@@ -36,6 +37,9 @@ const PHARMACIST_COLUMNS =
 
 const PHARMACY_SETTINGS_COLUMNS =
   "pharmacy_id, announcement_text, show_stock_status, show_category_filters, show_mrp_disclosure, show_hospital_price_disclosure, stock_update_frequency, disclosure_mode_label, public_base_url, custom_domain, subdomain, theme";
+
+const PHARMACY_DISPLAY_SETTINGS_COLUMNS =
+  "pharmacy_id, show_medicine_stock, show_quantities, show_medicine_brand_name, show_medicine_generic_name, show_medicine_manufacturer, show_last_stock_update";
 
 const STOCK_PUBLICATION_COLUMNS =
   "pharmacy_id, is_published, last_published_at, publish_source_note";
@@ -184,20 +188,40 @@ function mapPharmacist(row: PublicPharmacistRow): PharmacistInfo {
   };
 }
 
-function mapMedicine(row: PublicMedicineRow): MedicineStock {
+function mapMedicine(
+  row: PublicMedicineRow,
+  websiteSettings: PharmacyWebsiteSettings,
+  isHospitalPharmacy: boolean
+): MedicineStock {
+  const showQuantities = websiteSettings.showQuantities ?? true;
+  // For hospital/in-patient pharmacies (`pharmacy_type = 'hospital'`), preserve the
+  // five reported disclosure fields verbatim without inventing missing values.
+  // For retail pharmacies, never expose hospital-specific PTR/PTC values.
+  const showBrandName = isHospitalPharmacy
+    ? true
+    : (websiteSettings.showMedicineBrandName ?? true);
+  const showGenericName = isHospitalPharmacy
+    ? true
+    : (websiteSettings.showMedicineGenericName ?? true);
+  const showManufacturer = isHospitalPharmacy
+    ? true
+    : (websiteSettings.showMedicineManufacturer ?? true);
+
   return {
     id: row.id,
     name: row.name,
-    strength: row.strength,
-    dosageForm: row.dosage_form,
-    brandName: row.brand_name,
-    genericName: row.generic_name,
-    manufacturer: row.manufacturer,
+    strength: row.strength ?? null,
+    dosageForm: row.dosage_form ?? null,
+    quantity: showQuantities ? toNullableNumber(row.quantity) : null,
+    stockUnit: showQuantities ? (row.stock_unit ?? null) : null,
+    brandName: showBrandName ? row.brand_name : null,
+    genericName: showGenericName ? row.generic_name : null,
+    manufacturer: showManufacturer ? row.manufacturer : null,
     packSize: row.pack_size,
     category: row.category,
     mrp: toNullableNumber(row.mrp),
-    ptr: toNullableNumber(row.ptr),
-    ptc: toNullableNumber(row.ptc),
+    ptr: isHospitalPharmacy ? toNullableNumber(row.ptr) : null,
+    ptc: isHospitalPharmacy ? toNullableNumber(row.ptc) : null,
     status: parseStockStatus(row.status),
     // `public_medicines` exposes only published records.
     isPublished: true,
@@ -205,26 +229,105 @@ function mapMedicine(row: PublicMedicineRow): MedicineStock {
   };
 }
 
+const VALID_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+const RESERVED_SLUGS = new Set<string>([
+  "_next",
+  "about",
+  "admin",
+  "api",
+  "assets",
+  "auth",
+  "contact",
+  "dashboard",
+  "favicon",
+  "health",
+  "help",
+  "images",
+  "login",
+  "logout",
+  "manifest",
+  "not-found",
+  "p",
+  "privacy",
+  "public",
+  "register",
+  "robots",
+  "settings",
+  "signup",
+  "sitemap",
+  "static",
+  "status",
+  "support",
+  "terms",
+]);
+
+function isValidPublicSlug(slug: string): boolean {
+  return VALID_SLUG_PATTERN.test(slug) && !RESERVED_SLUGS.has(slug);
+}
+
 function buildPublicBaseUrl(slug: string, configuredUrl: string | null | undefined): string {
-  const trimmedConfigured = configuredUrl?.trim();
+  const trimmedConfigured = configuredUrl?.trim().replace(/\/+$/, "");
   if (trimmedConfigured) {
-    return trimmedConfigured;
+    try {
+      const parsed = new URL(trimmedConfigured);
+      const cleanedPath = parsed.pathname.replace(/\/+$/, "");
+      if (cleanedPath === "" || cleanedPath === "/") {
+        parsed.pathname = `/${slug}`;
+      } else if (cleanedPath === `/p/${slug}`) {
+        parsed.pathname = `/${slug}`;
+      }
+      return parsed.toString().replace(/\/+$/, "");
+    } catch {
+      return trimmedConfigured.replace(/\/p\/([^/?#]+)$/, "/$1");
+    }
   }
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/, "");
   if (siteUrl) {
-    return `${siteUrl}/p/${slug}`;
+    return `${siteUrl}/${slug}`;
   }
 
-  return `/p/${slug}`;
+  return `/${slug}`;
+}
+
+/**
+ * Returns the canonical URL for a pharmacy profile or sub-route (e.g. `/medicine-stock`)
+ * without the legacy `/p/` prefix.
+ */
+export function getPharmacyCanonicalUrl(pharmacy: Pharmacy, subPath = ""): string {
+  const normalizedSubPath = subPath ? (subPath.startsWith("/") ? subPath : `/${subPath}`) : "";
+  const customDomain = pharmacy.websiteSettings.customDomain?.trim().replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+  if (customDomain) {
+    return `https://${customDomain}${normalizedSubPath}`;
+  }
+
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/, "");
+  if (siteUrl) {
+    return `${siteUrl}/${pharmacy.slug}${normalizedSubPath}`;
+  }
+
+  const baseUrl = pharmacy.websiteSettings.publicBaseUrl.trim().replace(/\/+$/, "");
+  if (baseUrl.startsWith("https://") || baseUrl.startsWith("http://")) {
+    return `${baseUrl}${normalizedSubPath}`;
+  }
+
+  return `/${pharmacy.slug}${normalizedSubPath}`;
 }
 
 function mapWebsiteSettings(
   slug: string,
-  settings: PharmacySettingsRow | null
+  settings: PharmacySettingsRow | null,
+  displaySettings: PharmacyDisplaySettingsRow | null
 ): PharmacyWebsiteSettings {
   return {
     announcementText: settings?.announcement_text ?? undefined,
+    showMedicineStock: displaySettings?.show_medicine_stock ?? true,
+    showQuantities: displaySettings?.show_quantities ?? true,
+    showMedicineBrandName: displaySettings?.show_medicine_brand_name ?? true,
+    showMedicineGenericName: displaySettings?.show_medicine_generic_name ?? true,
+    showMedicineManufacturer: displaySettings?.show_medicine_manufacturer ?? true,
+    showLastStockUpdate: displaySettings?.show_last_stock_update ?? true,
     showStockStatus: settings?.show_stock_status ?? true,
     showCategoryFilters: settings?.show_category_filters ?? true,
     showMrpDisclosure: settings?.show_mrp_disclosure ?? false,
@@ -269,7 +372,7 @@ function mapStockMeta(
 export const getPublicPharmacyBySlug = cache(
   async (slug: string): Promise<Pharmacy | null> => {
     const normalizedSlug = slug.trim().toLowerCase();
-    if (!normalizedSlug) {
+    if (!normalizedSlug || !isValidPublicSlug(normalizedSlug)) {
       return null;
     }
 
@@ -298,6 +401,7 @@ export const getPublicPharmacyBySlug = cache(
       licencesResult,
       pharmacistsResult,
       settingsResult,
+      displaySettingsResult,
       publicationResult,
       medicinesResult,
     ] = await Promise.all([
@@ -316,6 +420,11 @@ export const getPublicPharmacyBySlug = cache(
       supabase
         .from("pharmacy_settings")
         .select(PHARMACY_SETTINGS_COLUMNS)
+        .eq("pharmacy_id", profile.id)
+        .maybeSingle(),
+      supabase
+        .from("pharmacy_settings")
+        .select(PHARMACY_DISPLAY_SETTINGS_COLUMNS)
         .eq("pharmacy_id", profile.id)
         .maybeSingle(),
       supabase
@@ -374,6 +483,29 @@ export const getPublicPharmacyBySlug = cache(
       throw new Error("Unable to load stock publication status");
     }
 
+    // Optional Website Management display flags: queried separately so the page
+    // stays operational if column-level `anon` SELECT has not yet been granted
+    // for these 6 columns (`42501`).
+    let displaySettingsRow: PharmacyDisplaySettingsRow | null = null;
+    if (displaySettingsResult.error) {
+      if (
+        displaySettingsResult.error.code !== "42501" &&
+        displaySettingsResult.error.code !== "42703"
+      ) {
+        console.error(
+          "[pharmacy-repository] Failed to load pharmacy_settings display flags",
+          {
+            code: displaySettingsResult.error.code,
+            message: displaySettingsResult.error.message,
+          }
+        );
+        throw new Error("Unable to load pharmacy display settings");
+      }
+    } else {
+      displaySettingsRow = (displaySettingsResult.data ??
+        null) as PharmacyDisplaySettingsRow | null;
+    }
+
     const licenceRows = (licencesResult.data ?? []) as PublicDrugLicenceRow[];
     const pharmacistRows = (pharmacistsResult.data ?? []) as PublicPharmacistRow[];
     const settingsRow = (settingsResult.data ?? null) as PharmacySettingsRow | null;
@@ -389,9 +521,21 @@ export const getPublicPharmacyBySlug = cache(
       })
       .map(mapPharmacist);
 
+    const isHospitalPharmacy = profile.pharmacy_type === "hospital";
     const licences = licenceRows.map(mapLicence);
+    const websiteSettings = mapWebsiteSettings(
+      profile.slug,
+      settingsRow,
+      displaySettingsRow
+    );
     const stockMeta = mapStockMeta(publicationRow, settingsRow);
-    const stock = stockMeta.isPublished ? medicineRows.map(mapMedicine) : [];
+    const shouldShowStock =
+      stockMeta.isPublished && (websiteSettings.showMedicineStock ?? true);
+    const stock = shouldShowStock
+      ? medicineRows.map((row) =>
+          mapMedicine(row, websiteSettings, isHospitalPharmacy)
+        )
+      : [];
 
     return {
       id: profile.id,
@@ -403,7 +547,7 @@ export const getPublicPharmacyBySlug = cache(
       description: profile.description ?? "",
       // `is_demo_data` is not present in `public_pharmacy_profiles`.
       isDemoData: false,
-      isHospitalPharmacy: profile.pharmacy_type === "hospital",
+      isHospitalPharmacy,
       contact: {
         address: profile.address ?? "",
         city: profile.city ?? "",
@@ -428,7 +572,7 @@ export const getPublicPharmacyBySlug = cache(
       pharmacists,
       stock,
       stockMeta,
-      websiteSettings: mapWebsiteSettings(profile.slug, settingsRow),
+      websiteSettings,
       theme: parseThemeOverride(settingsRow?.theme),
     };
   }

@@ -15,10 +15,12 @@ import {
 } from "@/components/medicine-stock/MedicineStockFilters";
 import { MedicineStockTable } from "@/components/medicine-stock/MedicineStockTable";
 import { StockPagination } from "@/components/medicine-stock/StockPagination";
-import { StockAvailabilityLegend } from "@/components/medicine-stock/StockAvailabilityBadge";
 import { HospitalPriceDisclosure } from "@/components/medicine-stock/HospitalPriceDisclosure";
 import { getPharmacyNavItems } from "@/lib/navigation";
-import { getPharmacyThemeStyle } from "@/lib/pharmacy-resolver";
+import {
+  getPharmacyThemeStyle,
+  type HospitalDisclosureCompleteness,
+} from "@/lib/pharmacy-resolver";
 import type {
   MedicineStock,
   Pharmacy,
@@ -32,6 +34,7 @@ type MedicineStockPageProps = {
   freshness: StockFreshnessState;
   showMrp: boolean;
   showHospitalPrices: boolean;
+  hospitalCompleteness?: HospitalDisclosureCompleteness | null;
 };
 
 export function MedicineStockPage({
@@ -40,6 +43,7 @@ export function MedicineStockPage({
   freshness,
   showMrp,
   showHospitalPrices,
+  hospitalCompleteness,
 }: MedicineStockPageProps) {
   const [query, setQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("ALL");
@@ -52,7 +56,13 @@ export function MedicineStockPage({
 
   const themeStyle = getPharmacyThemeStyle(pharmacy);
   const navItems = getPharmacyNavItems(pharmacy.slug, "medicine-stock");
+  const showMedicineStock = pharmacy.websiteSettings.showMedicineStock ?? true;
   const showStockStatus = pharmacy.websiteSettings.showStockStatus;
+  const showQuantities = pharmacy.websiteSettings.showQuantities ?? true;
+  const showBrandName = pharmacy.websiteSettings.showMedicineBrandName ?? true;
+  const showGenericName = pharmacy.websiteSettings.showMedicineGenericName ?? true;
+  const showManufacturer = pharmacy.websiteSettings.showMedicineManufacturer ?? true;
+  const showLastStockUpdate = pharmacy.websiteSettings.showLastStockUpdate ?? true;
 
   const categories = useMemo(() => {
     const set = new Set<string>();
@@ -87,15 +97,15 @@ export function MedicineStockPage({
 
       return [
         item.name,
-        item.brandName ?? "",
-        item.genericName ?? "",
-        item.manufacturer ?? "",
-        item.strength,
+        showBrandName ? (item.brandName ?? "") : "",
+        showGenericName ? (item.genericName ?? "") : "",
+        showManufacturer ? (item.manufacturer ?? "") : "",
+        item.strength ?? "",
       ].some((field) => field.toLowerCase().includes(normalizedQuery));
     });
 
     return [...filtered].sort((a, b) => {
-      if (sortField === "lastUpdated") {
+      if (showLastStockUpdate && sortField === "lastUpdated") {
         const timeA = Date.parse(a.lastUpdatedIso);
         const timeB = Date.parse(b.lastUpdatedIso);
         const diff = (Number.isNaN(timeA) ? 0 : timeA) - (Number.isNaN(timeB) ? 0 : timeB);
@@ -111,6 +121,10 @@ export function MedicineStockPage({
     selectedDosageForm,
     selectedAvailability,
     showStockStatus,
+    showBrandName,
+    showGenericName,
+    showManufacturer,
+    showLastStockUpdate,
     sortField,
     sortDirection,
   ]);
@@ -166,7 +180,7 @@ export function MedicineStockPage({
         logoUrl={pharmacy.logoUrl}
         phone={pharmacy.contact.phone}
         navItems={navItems}
-        homeHref={`/p/${pharmacy.slug}`}
+        homeHref={`/${pharmacy.slug}`}
       />
 
       <main id="stock-main-content" className="flex-1 w-full bg-surface">
@@ -178,14 +192,21 @@ export function MedicineStockPage({
 
         <section className="py-5 md:py-7">
           <div className="page-container flex flex-col gap-4 min-w-0">
-            {/* Optional Hospital PTR/PTC disclosure notice */}
+            {/* Hospital / In-Patient Pharmacy disclosure notice & incomplete-data flag */}
             <HospitalPriceDisclosure
-              isEnabled={showHospitalPrices}
+              isEnabled={Boolean(pharmacy.isHospitalPharmacy) && showHospitalPrices}
               pharmacyNote={pharmacy.hospitalDisclosureNote}
+              completeness={hospitalCompleteness}
             />
 
-            {/* State checks: unpublished -> empty -> filters/table */}
-            {!pharmacy.stockMeta.isPublished ? (
+            {/* State checks: disabled -> unpublished -> empty -> filters/table */}
+            {!showMedicineStock ? (
+              <EmptyState
+                icon={<ShieldAlert className="h-6 w-6" aria-hidden="true" />}
+                title="Medicine stock display is unavailable"
+                description="This pharmacy has chosen not to display its medicine stock list publicly. Please contact the pharmacy directly for availability."
+              />
+            ) : !pharmacy.stockMeta.isPublished ? (
               <EmptyState
                 icon={<ShieldAlert className="h-6 w-6" aria-hidden="true" />}
                 title="Stock information not yet published"
@@ -230,6 +251,7 @@ export function MedicineStockPage({
                     setCurrentPage(1);
                   }}
                   showAvailabilityFilter={showStockStatus}
+                  showLastStockUpdate={showLastStockUpdate}
                   hasActiveFilters={hasActiveFilters}
                   onResetFilters={handleResetFilters}
                   totalFiltered={filteredAndSorted.length}
@@ -252,9 +274,15 @@ export function MedicineStockPage({
                   <>
                     <MedicineStockTable
                       records={pageRecords}
+                      isHospitalPharmacy={Boolean(pharmacy.isHospitalPharmacy)}
                       showMrp={showMrp}
                       showHospitalPrices={showHospitalPrices}
                       showStockStatus={showStockStatus}
+                      showQuantities={showQuantities}
+                      showBrandName={showBrandName}
+                      showGenericName={showGenericName}
+                      showManufacturer={showManufacturer}
+                      showLastStockUpdate={showLastStockUpdate}
                       sortField={sortField}
                       sortDirection={sortDirection}
                       onToggleSort={handleToggleSort}
@@ -276,20 +304,19 @@ export function MedicineStockPage({
                     />
                   </>
                 )}
-
-                {/* Status legend */}
-                {showStockStatus ? <StockAvailabilityLegend /> : null}
               </>
             )}
 
-            {/* Subtle, compact public disclosure notice */}
-            <div className="flex items-start gap-2.5 rounded-2xl border border-border bg-white/80 px-4 py-3 text-[12px] text-muted">
+            {/* Subtle, compact public disclosure notice (hidden on mobile) */}
+            <div className="hidden sm:flex items-start gap-2.5 rounded-2xl border border-border bg-white/80 px-4 py-3 text-[12px] text-muted">
               <Info className="h-4 w-4 shrink-0 text-primary mt-0.5" aria-hidden="true" />
               <p className="leading-relaxed">
                 <strong className="font-semibold text-ink/90">Public disclosure note:</strong>{" "}
-                Only published stock records are displayed. Private inventory quantities, supplier
-                details, batch numbers, expiry dates, and purchase costs are not exposed.
-                Availability may change—please confirm directly with the pharmacy before visiting.
+                Only published stock records are displayed. Exact quantities are shown only
+                when enabled as an optional display setting. Private expiry dates, batch
+                numbers, supplier details, and purchase costs (for retail pharmacies) are
+                not exposed. Availability may change—please confirm directly with the
+                pharmacy before visiting.
                 {pharmacy.isDemoData ? " Currently displaying sample demo data." : ""}
               </p>
             </div>
@@ -297,7 +324,7 @@ export function MedicineStockPage({
         </section>
       </main>
 
-      <Footer pharmacy={pharmacy} navItems={navItems} homeHref={`/p/${pharmacy.slug}`} />
+      <Footer pharmacy={pharmacy} navItems={navItems} homeHref={`/${pharmacy.slug}`} />
     </div>
   );
 }

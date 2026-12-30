@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PharmacySite } from "@/components/pharmacy-site";
-import { getPublicPharmacyBySlug } from "@/lib/supabase/pharmacy-repository";
+import {
+  getPharmacyCanonicalUrl,
+  getPublicPharmacyBySlug,
+} from "@/lib/supabase/pharmacy-repository";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +23,9 @@ export async function generateMetadata({
   return {
     title: `${pharmacy.name} | Public Pharmacy Information`,
     description: pharmacy.description,
+    alternates: {
+      canonical: getPharmacyCanonicalUrl(pharmacy),
+    },
   };
 }
 

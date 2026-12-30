@@ -73,7 +73,7 @@ export function HeroSection({
 
                 <div className="mt-5 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3">
                   <Link
-                    href={`/p/${pharmacy.slug}/medicine-stock`}
+                    href={`/${pharmacy.slug}/medicine-stock`}
                     className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-white px-5 py-2.5 text-[14px] font-bold text-primary-dark whitespace-nowrap shadow-[0_10px_24px_-10px_rgba(0,0,0,0.3)] transition-all duration-200 hover:bg-mint hover:-translate-y-0.5 active:translate-y-0"
                   >
                     <span>View Medicine Stock</span>

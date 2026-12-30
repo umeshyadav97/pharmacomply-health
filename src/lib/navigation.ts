@@ -9,7 +9,7 @@ export function getPharmacyNavItems(
   slug: string,
   activePage: "home" | "medicine-stock" = "home"
 ): NavItem[] {
-  const basePath = `/p/${slug}`;
+  const basePath = `/${slug}`;
   const prefix = activePage === "home" ? "" : basePath;
 
   return [
