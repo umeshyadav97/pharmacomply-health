@@ -1,13 +1,19 @@
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, Pill } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 
 export default function NotFound() {
   return (
     <main className="min-h-screen flex items-center justify-center bg-surface px-4 py-12">
       <div className="w-full max-w-md rounded-[28px] border border-border bg-white p-8 text-center shadow-card">
-        <span className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-mint text-primary">
-          <Pill className="h-7 w-7" aria-hidden="true" />
-        </span>
+        <Image
+          src="/images/pharmacomply-logo.png"
+          alt="PharmaComply logo"
+          width={56}
+          height={56}
+          className="mx-auto mb-5 h-14 w-14 rounded-2xl object-contain"
+          priority
+        />
         <p className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-primary">
           Page Not Found
         </p>

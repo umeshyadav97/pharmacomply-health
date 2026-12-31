@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, CalendarDays, ClipboardList, Package, RefreshCw } from "lucide-react";
+import { getPharmacyStockHref } from "@/lib/navigation";
 import { StockFreshnessIndicator } from "@/components/medicine-stock/StockFreshnessIndicator";
 import type { Pharmacy, StockFreshnessState } from "@/types/pharmacy";
 
@@ -7,13 +8,16 @@ type MedicineStockSummaryCTAProps = {
   pharmacy: Pharmacy;
   totalPublishedRecords: number;
   freshness: StockFreshnessState;
+  isSubdomainMode?: boolean;
 };
 
 export function MedicineStockSummaryCTA({
   pharmacy,
   totalPublishedRecords,
   freshness,
+  isSubdomainMode = false,
 }: MedicineStockSummaryCTAProps) {
+  const stockHref = getPharmacyStockHref(pharmacy.slug, isSubdomainMode);
   const updateFrequency =
     pharmacy.websiteSettings.stockUpdateFrequency ?? pharmacy.stockMeta.updateFrequency ?? "Weekly";
 
@@ -42,7 +46,7 @@ export function MedicineStockSummaryCTA({
 
               <div className="mt-5">
                 <Link
-                  href={`/${pharmacy.slug}/medicine-stock`}
+                  href={stockHref}
                   className="inline-flex min-h-[46px] w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-primary px-6 py-2.5 text-[14.5px] font-bold text-white shadow-[0_8px_20px_-6px_rgba(7,91,70,0.42)] transition-all duration-200 hover:bg-primary-dark active:scale-[0.98]"
                 >
                   <span>View Medicine Stock</span>

@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { PRIMARY_BASE_DOMAIN, RESERVED_SUBDOMAINS } from "@/lib/hostname";
 import type {
   Json,
   PharmacyDisplaySettingsRow,
@@ -247,6 +248,7 @@ const RESERVED_SLUGS = new Set<string>([
   "login",
   "logout",
   "manifest",
+  "medicine-stock",
   "not-found",
   "p",
   "privacy",
@@ -266,7 +268,24 @@ function isValidPublicSlug(slug: string): boolean {
   return VALID_SLUG_PATTERN.test(slug) && !RESERVED_SLUGS.has(slug);
 }
 
-function buildPublicBaseUrl(slug: string, configuredUrl: string | null | undefined): string {
+function normalizeSubdomain(subdomain: string | null | undefined): string | undefined {
+  const cleaned = subdomain?.trim().toLowerCase();
+  if (!cleaned) return undefined;
+  if (RESERVED_SUBDOMAINS.has(cleaned)) return undefined;
+  if (!VALID_SLUG_PATTERN.test(cleaned)) return undefined;
+  return cleaned;
+}
+
+function buildPublicBaseUrl(
+  slug: string,
+  configuredUrl: string | null | undefined,
+  subdomain: string | null | undefined
+): string {
+  const validSubdomain = normalizeSubdomain(subdomain);
+  if (validSubdomain) {
+    return `https://${validSubdomain}.${PRIMARY_BASE_DOMAIN}`;
+  }
+
   const trimmedConfigured = configuredUrl?.trim().replace(/\/+$/, "");
   if (trimmedConfigured) {
     try {
@@ -293,13 +312,21 @@ function buildPublicBaseUrl(slug: string, configuredUrl: string | null | undefin
 
 /**
  * Returns the canonical URL for a pharmacy profile or sub-route (e.g. `/medicine-stock`)
- * without the legacy `/p/` prefix.
+ * matching the pharmacy's URL mode (`custom_domain` -> `subdomain` -> path-based `/{slug}`).
  */
 export function getPharmacyCanonicalUrl(pharmacy: Pharmacy, subPath = ""): string {
   const normalizedSubPath = subPath ? (subPath.startsWith("/") ? subPath : `/${subPath}`) : "";
-  const customDomain = pharmacy.websiteSettings.customDomain?.trim().replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+  const customDomain = pharmacy.websiteSettings.customDomain
+    ?.trim()
+    .replace(/^https?:\/\//i, "")
+    .replace(/\/+$/, "");
   if (customDomain) {
     return `https://${customDomain}${normalizedSubPath}`;
+  }
+
+  const validSubdomain = normalizeSubdomain(pharmacy.websiteSettings.subdomain);
+  if (validSubdomain) {
+    return `https://${validSubdomain}.${PRIMARY_BASE_DOMAIN}${normalizedSubPath}`;
   }
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/, "");
@@ -334,9 +361,13 @@ function mapWebsiteSettings(
     showHospitalPriceDisclosure: settings?.show_hospital_price_disclosure ?? false,
     stockUpdateFrequency: parseUpdateFrequency(settings?.stock_update_frequency),
     disclosureModeLabel: settings?.disclosure_mode_label ?? undefined,
-    publicBaseUrl: buildPublicBaseUrl(slug, settings?.public_base_url),
+    publicBaseUrl: buildPublicBaseUrl(
+      slug,
+      settings?.public_base_url,
+      settings?.subdomain
+    ),
     customDomain: settings?.custom_domain ?? undefined,
-    subdomain: settings?.subdomain ?? undefined,
+    subdomain: normalizeSubdomain(settings?.subdomain),
   };
 }
 
@@ -362,46 +393,19 @@ function mapStockMeta(
 }
 
 /**
- * Fetches a single active pharmacy profile and its public related records from
- * Supabase, wrapped in React `cache()` so `generateMetadata()` and the page
- * component share one lookup per request.
- *
- * Returns `null` when the slug is empty, missing, or not active.
- * Never uses the service-role key.
+ * Shared hydration helper for both slug-based and subdomain-based public lookups.
+ * Enforces publication, visibility (when `anon`-readable), and retail/hospital rules.
  */
-export const getPublicPharmacyBySlug = cache(
-  async (slug: string): Promise<Pharmacy | null> => {
-    const normalizedSlug = slug.trim().toLowerCase();
-    if (!normalizedSlug || !isValidPublicSlug(normalizedSlug)) {
-      return null;
-    }
-
-    const supabase = await createClient();
-
-    const { data: profileData, error: profileError } = await supabase
-      .from("public_pharmacy_profiles")
-      .select(PHARMACY_PROFILE_COLUMNS)
-      .eq("slug", normalizedSlug)
-      .maybeSingle();
-
-    if (profileError) {
-      console.error("[pharmacy-repository] Failed to load public_pharmacy_profiles", {
-        code: profileError.code,
-        message: profileError.message,
-      });
-      throw new Error("Unable to load pharmacy profile");
-    }
-
-    const profile = profileData as PublicPharmacyProfileRow | null;
-    if (!profile) {
-      return null;
-    }
-
+async function loadPharmacyByProfile(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  profile: PublicPharmacyProfileRow
+): Promise<Pharmacy | null> {
     const [
       licencesResult,
       pharmacistsResult,
       settingsResult,
       displaySettingsResult,
+      visibilitySettingsResult,
       publicationResult,
       medicinesResult,
     ] = await Promise.all([
@@ -425,6 +429,11 @@ export const getPublicPharmacyBySlug = cache(
       supabase
         .from("pharmacy_settings")
         .select(PHARMACY_DISPLAY_SETTINGS_COLUMNS)
+        .eq("pharmacy_id", profile.id)
+        .maybeSingle(),
+      supabase
+        .from("pharmacy_settings")
+        .select("is_published, visibility")
         .eq("pharmacy_id", profile.id)
         .maybeSingle(),
       supabase
@@ -481,6 +490,38 @@ export const getPublicPharmacyBySlug = cache(
         hint: publicationResult.error.hint,
       });
       throw new Error("Unable to load stock publication status");
+    }
+
+    // Optional website-level publication/visibility columns: enforced immediately
+    // once `anon` column-level SELECT is granted; safely ignored on `42501`/`42703`.
+    if (!visibilitySettingsResult.error && visibilitySettingsResult.data) {
+      const visibilityRow = visibilitySettingsResult.data as {
+        is_published?: boolean | null;
+        visibility?: string | null;
+      };
+      if (visibilityRow.is_published === false) {
+        return null;
+      }
+      if (
+        typeof visibilityRow.visibility === "string" &&
+        visibilityRow.visibility.trim().length > 0 &&
+        visibilityRow.visibility.trim().toLowerCase() !== "public"
+      ) {
+        return null;
+      }
+    } else if (
+      visibilitySettingsResult.error &&
+      visibilitySettingsResult.error.code !== "42501" &&
+      visibilitySettingsResult.error.code !== "42703"
+    ) {
+      console.error(
+        "[pharmacy-repository] Failed to load pharmacy_settings visibility",
+        {
+          code: visibilitySettingsResult.error.code,
+          message: visibilitySettingsResult.error.message,
+        }
+      );
+      throw new Error("Unable to load pharmacy visibility settings");
     }
 
     // Optional Website Management display flags: queried separately so the page
@@ -575,5 +616,108 @@ export const getPublicPharmacyBySlug = cache(
       websiteSettings,
       theme: parseThemeOverride(settingsRow?.theme),
     };
+}
+
+/**
+ * Fetches a single active pharmacy profile and its public related records from
+ * Supabase by URL slug, wrapped in React `cache()` so `generateMetadata()` and
+ * the page component share one lookup per request.
+ *
+ * Returns `null` when the slug is empty, invalid, reserved, missing, or inactive.
+ * Never uses the service-role key.
+ */
+export const getPublicPharmacyBySlug = cache(
+  async (slug: string): Promise<Pharmacy | null> => {
+    const normalizedSlug = slug.trim().toLowerCase();
+    if (!normalizedSlug || !isValidPublicSlug(normalizedSlug)) {
+      return null;
+    }
+
+    const supabase = await createClient();
+
+    const { data: profileData, error: profileError } = await supabase
+      .from("public_pharmacy_profiles")
+      .select(PHARMACY_PROFILE_COLUMNS)
+      .eq("slug", normalizedSlug)
+      .maybeSingle();
+
+    if (profileError) {
+      console.error("[pharmacy-repository] Failed to load public_pharmacy_profiles", {
+        code: profileError.code,
+        message: profileError.message,
+      });
+      throw new Error("Unable to load pharmacy profile");
+    }
+
+    const profile = profileData as PublicPharmacyProfileRow | null;
+    if (!profile) {
+      return null;
+    }
+
+    return loadPharmacyByProfile(supabase, profile);
+  }
+);
+
+/**
+ * Fetches a single active pharmacy profile by its configured `pharmacy_settings.subdomain`,
+ * resolving the associated pharmacy via `pharmacy_id` and enforcing the active-pharmacy
+ * view (`public_pharmacy_profiles`), RLS, publication, and visibility rules.
+ *
+ * Never uses the service-role key.
+ */
+export const getPublicPharmacyBySubdomain = cache(
+  async (subdomain: string): Promise<Pharmacy | null> => {
+    const normalized = normalizeSubdomain(subdomain);
+    if (!normalized) {
+      return null;
+    }
+
+    const supabase = await createClient();
+
+    const { data: settingsData, error: settingsError } = await supabase
+      .from("pharmacy_settings")
+      .select("pharmacy_id, subdomain")
+      .eq("subdomain", normalized)
+      .maybeSingle();
+
+    if (settingsError) {
+      console.error(
+        "[pharmacy-repository] Failed to resolve pharmacy_settings.subdomain",
+        {
+          code: settingsError.code,
+          message: settingsError.message,
+        }
+      );
+      throw new Error("Unable to resolve pharmacy subdomain");
+    }
+
+    const settingsMatch = settingsData as { pharmacy_id: string } | null;
+    if (!settingsMatch?.pharmacy_id) {
+      return null;
+    }
+
+    const { data: profileData, error: profileError } = await supabase
+      .from("public_pharmacy_profiles")
+      .select(PHARMACY_PROFILE_COLUMNS)
+      .eq("id", settingsMatch.pharmacy_id)
+      .maybeSingle();
+
+    if (profileError) {
+      console.error(
+        "[pharmacy-repository] Failed to load public_pharmacy_profiles by id",
+        {
+          code: profileError.code,
+          message: profileError.message,
+        }
+      );
+      throw new Error("Unable to load pharmacy profile");
+    }
+
+    const profile = profileData as PublicPharmacyProfileRow | null;
+    if (!profile) {
+      return null;
+    }
+
+    return loadPharmacyByProfile(supabase, profile);
   }
 );

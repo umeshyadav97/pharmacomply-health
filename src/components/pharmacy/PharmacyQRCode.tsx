@@ -10,6 +10,7 @@ type PharmacyQRCodeProps = {
   pharmacyName: string;
   publicBaseUrl: string;
   customDomain?: string;
+  subdomain?: string;
   qrDarkColor?: string;
 };
 
@@ -18,6 +19,7 @@ export function PharmacyQRCode({
   pharmacyName,
   publicBaseUrl,
   customDomain,
+  subdomain,
   qrDarkColor = "#075B46",
 }: PharmacyQRCodeProps) {
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
@@ -29,9 +31,11 @@ export function PharmacyQRCode({
   useEffect(() => {
     const resolvedUrl = customDomain
       ? `https://${customDomain}`
-      : typeof window !== "undefined" && window.location.origin
-        ? `${window.location.origin}/${slug}`
-        : publicBaseUrl;
+      : subdomain
+        ? publicBaseUrl
+        : typeof window !== "undefined" && window.location.origin
+          ? `${window.location.origin}/${slug}`
+          : publicBaseUrl;
 
     setPublicUrl(resolvedUrl);
 
@@ -56,7 +60,7 @@ export function PharmacyQRCode({
     return () => {
       active = false;
     };
-  }, [slug, publicBaseUrl, customDomain, qrDarkColor]);
+  }, [slug, publicBaseUrl, customDomain, subdomain, qrDarkColor]);
 
   const handleCopy = async () => {
     try {

@@ -1,5 +1,6 @@
+import Image from "next/image";
 import Link from "next/link";
-import { Clock3, Mail, Phone, Pill } from "lucide-react";
+import { Clock3, Mail, Phone } from "lucide-react";
 import { formatTelHref } from "@/lib/pharmacy-resolver";
 import type { NavItem } from "@/lib/navigation";
 import type { Pharmacy } from "@/types/pharmacy";
@@ -20,7 +21,7 @@ export function Footer({ pharmacy, navItems, homeHref = "#overview" }: FooterPro
           {/* Pharmacy identity */}
           <div className="sm:col-span-2 lg:col-span-5 min-w-0">
             <Link href={homeHref} className="inline-flex items-center gap-3 max-w-full">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-primary text-white">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl">
                 {pharmacy.logoUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -29,7 +30,13 @@ export function Footer({ pharmacy, navItems, homeHref = "#overview" }: FooterPro
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <Pill className="h-5 w-5" aria-hidden="true" />
+                  <Image
+                    src="/images/pharmacomply-logo.png"
+                    alt="PharmaComply logo"
+                    width={40}
+                    height={40}
+                    className="h-full w-full object-contain"
+                  />
                 )}
               </span>
               <span className="text-[15.5px] font-bold text-ink leading-tight wrap-anywhere">
@@ -105,8 +112,17 @@ export function Footer({ pharmacy, navItems, homeHref = "#overview" }: FooterPro
           </p>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 shrink-0">
             <span>© {year} {pharmacy.shortName ?? pharmacy.name}</span>
-            <span className="font-medium text-ink">
-              Powered by <span className="font-bold text-primary">PharmaComply</span>
+            <span className="inline-flex items-center gap-1.5 font-medium text-ink">
+              Powered by
+              <Image
+                src="/images/pharmacomply-logo.png"
+                alt=""
+                width={18}
+                height={18}
+                className="h-[18px] w-[18px] shrink-0 object-contain"
+                aria-hidden="true"
+              />
+              <span className="font-bold text-primary">PharmaComply</span>
             </span>
           </div>
         </div>

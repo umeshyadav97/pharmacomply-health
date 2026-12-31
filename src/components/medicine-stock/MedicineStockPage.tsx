@@ -16,7 +16,10 @@ import {
 import { MedicineStockTable } from "@/components/medicine-stock/MedicineStockTable";
 import { StockPagination } from "@/components/medicine-stock/StockPagination";
 import { HospitalPriceDisclosure } from "@/components/medicine-stock/HospitalPriceDisclosure";
-import { getPharmacyNavItems } from "@/lib/navigation";
+import {
+  getPharmacyHomeHref,
+  getPharmacyNavItems,
+} from "@/lib/navigation";
 import {
   getPharmacyThemeStyle,
   type HospitalDisclosureCompleteness,
@@ -35,6 +38,7 @@ type MedicineStockPageProps = {
   showMrp: boolean;
   showHospitalPrices: boolean;
   hospitalCompleteness?: HospitalDisclosureCompleteness | null;
+  isSubdomainMode?: boolean;
 };
 
 export function MedicineStockPage({
@@ -44,6 +48,7 @@ export function MedicineStockPage({
   showMrp,
   showHospitalPrices,
   hospitalCompleteness,
+  isSubdomainMode = false,
 }: MedicineStockPageProps) {
   const [query, setQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("ALL");
@@ -55,7 +60,12 @@ export function MedicineStockPage({
   const [currentPage, setCurrentPage] = useState(1);
 
   const themeStyle = getPharmacyThemeStyle(pharmacy);
-  const navItems = getPharmacyNavItems(pharmacy.slug, "medicine-stock");
+  const navItems = getPharmacyNavItems(
+    pharmacy.slug,
+    "medicine-stock",
+    isSubdomainMode
+  );
+  const homeHref = getPharmacyHomeHref(pharmacy.slug, isSubdomainMode);
   const showMedicineStock = pharmacy.websiteSettings.showMedicineStock ?? true;
   const showStockStatus = pharmacy.websiteSettings.showStockStatus;
   const showQuantities = pharmacy.websiteSettings.showQuantities ?? true;
@@ -180,7 +190,7 @@ export function MedicineStockPage({
         logoUrl={pharmacy.logoUrl}
         phone={pharmacy.contact.phone}
         navItems={navItems}
-        homeHref={`/${pharmacy.slug}`}
+        homeHref={homeHref}
       />
 
       <main id="stock-main-content" className="flex-1 w-full bg-surface">
@@ -188,6 +198,7 @@ export function MedicineStockPage({
           pharmacy={pharmacy}
           totalRecords={publishedStock.length}
           freshness={freshness}
+          isSubdomainMode={isSubdomainMode}
         />
 
         <section className="py-5 md:py-7">
@@ -324,7 +335,7 @@ export function MedicineStockPage({
         </section>
       </main>
 
-      <Footer pharmacy={pharmacy} navItems={navItems} homeHref={`/${pharmacy.slug}`} />
+      <Footer pharmacy={pharmacy} navItems={navItems} homeHref={homeHref} />
     </div>
   );
 }

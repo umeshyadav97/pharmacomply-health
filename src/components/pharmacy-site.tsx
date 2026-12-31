@@ -5,25 +5,30 @@ import { PharmacyHighlights } from "@/components/pharmacy/PharmacyHighlights";
 import { PharmacyDetails } from "@/components/pharmacy/PharmacyDetails";
 import { PharmacistProfile } from "@/components/pharmacy/PharmacistProfile";
 import { MedicineStockSummaryCTA } from "@/components/pharmacy/MedicineStockSummaryCTA";
-import { PharmacyQRCode } from "@/components/pharmacy/PharmacyQRCode";
 import { ContactSection } from "@/components/pharmacy/ContactSection";
-import { getPharmacyNavItems } from "@/lib/navigation";
+import {
+  getPharmacyHomeHref,
+  getPharmacyNavItems,
+} from "@/lib/navigation";
 import {
   computeStockFreshness,
   getPharmacyThemeStyle,
   getPublishedStockRecords,
-  resolvePharmacyTheme,
 } from "@/lib/pharmacy-resolver";
 import type { Pharmacy } from "@/types/pharmacy";
 
 type PharmacySiteProps = {
   pharmacy: Pharmacy;
+  isSubdomainMode?: boolean;
 };
 
-export function PharmacySite({ pharmacy }: PharmacySiteProps) {
-  const theme = resolvePharmacyTheme(pharmacy.theme);
+export function PharmacySite({
+  pharmacy,
+  isSubdomainMode = false,
+}: PharmacySiteProps) {
   const themeStyle = getPharmacyThemeStyle(pharmacy);
-  const navItems = getPharmacyNavItems(pharmacy.slug, "home");
+  const navItems = getPharmacyNavItems(pharmacy.slug, "home", isSubdomainMode);
+  const homeHref = getPharmacyHomeHref(pharmacy.slug, isSubdomainMode);
   const publishedStock = getPublishedStockRecords(pharmacy);
   const freshness = computeStockFreshness(pharmacy);
 
@@ -41,7 +46,7 @@ export function PharmacySite({ pharmacy }: PharmacySiteProps) {
         logoUrl={pharmacy.logoUrl}
         phone={pharmacy.contact.phone}
         navItems={navItems}
-        homeHref={`/${pharmacy.slug}`}
+        homeHref={homeHref}
       />
 
       <main id="main-content" className="flex-1 w-full">
@@ -49,10 +54,12 @@ export function PharmacySite({ pharmacy }: PharmacySiteProps) {
           pharmacy={pharmacy}
           totalPublishedRecords={publishedStock.length}
           freshness={freshness}
+          isSubdomainMode={isSubdomainMode}
         />
         <PharmacyHighlights
           pharmacy={pharmacy}
           totalPublishedRecords={publishedStock.length}
+          isSubdomainMode={isSubdomainMode}
         />
         <PharmacyDetails pharmacy={pharmacy} />
         <PharmacistProfile
@@ -64,18 +71,12 @@ export function PharmacySite({ pharmacy }: PharmacySiteProps) {
           pharmacy={pharmacy}
           totalPublishedRecords={publishedStock.length}
           freshness={freshness}
-        />
-        <PharmacyQRCode
-          slug={pharmacy.slug}
-          pharmacyName={pharmacy.name}
-          publicBaseUrl={pharmacy.websiteSettings.publicBaseUrl}
-          customDomain={pharmacy.websiteSettings.customDomain}
-          qrDarkColor={theme.primaryDark}
+          isSubdomainMode={isSubdomainMode}
         />
         <ContactSection pharmacy={pharmacy} />
       </main>
 
-      <Footer pharmacy={pharmacy} navItems={navItems} homeHref={`/${pharmacy.slug}`} />
+      <Footer pharmacy={pharmacy} navItems={navItems} homeHref={homeHref} />
     </div>
   );
 }

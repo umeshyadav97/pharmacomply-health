@@ -1,20 +1,24 @@
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, Clock3, FileCheck2, ShieldCheck, UserRound } from "lucide-react";
+import { getPharmacyStockHref } from "@/lib/navigation";
 import type { Pharmacy, StockFreshnessState } from "@/types/pharmacy";
 
 type HeroSectionProps = {
   pharmacy: Pharmacy;
   totalPublishedRecords: number;
   freshness: StockFreshnessState;
+  isSubdomainMode?: boolean;
 };
 
 export function HeroSection({
   pharmacy,
   totalPublishedRecords,
   freshness,
+  isSubdomainMode = false,
 }: HeroSectionProps) {
   const licenceCount = pharmacy.licences.length;
+  const stockHref = getPharmacyStockHref(pharmacy.slug, isSubdomainMode);
 
   return (
     <section id="overview" className="bg-white pt-1 pb-3 md:pt-2 md:pb-4">
@@ -73,7 +77,7 @@ export function HeroSection({
 
                 <div className="mt-5 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3">
                   <Link
-                    href={`/${pharmacy.slug}/medicine-stock`}
+                    href={stockHref}
                     className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-white px-5 py-2.5 text-[14px] font-bold text-primary-dark whitespace-nowrap shadow-[0_10px_24px_-10px_rgba(0,0,0,0.3)] transition-all duration-200 hover:bg-mint hover:-translate-y-0.5 active:translate-y-0"
                   >
                     <span>View Medicine Stock</span>

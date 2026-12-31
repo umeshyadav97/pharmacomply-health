@@ -7,6 +7,7 @@ import {
   Package,
   RefreshCw,
 } from "lucide-react";
+import { getPharmacyHomeHref } from "@/lib/navigation";
 import { StockFreshnessIndicator } from "@/components/medicine-stock/StockFreshnessIndicator";
 import type { Pharmacy, StockFreshnessState } from "@/types/pharmacy";
 
@@ -14,13 +15,16 @@ type MedicineStockHeaderProps = {
   pharmacy: Pharmacy;
   totalRecords: number;
   freshness: StockFreshnessState;
+  isSubdomainMode?: boolean;
 };
 
 export function MedicineStockHeader({
   pharmacy,
   totalRecords,
   freshness,
+  isSubdomainMode = false,
 }: MedicineStockHeaderProps) {
+  const homeHref = getPharmacyHomeHref(pharmacy.slug, isSubdomainMode);
   const updateFrequency =
     pharmacy.websiteSettings.stockUpdateFrequency ?? pharmacy.stockMeta.updateFrequency ?? "Weekly";
 
@@ -32,7 +36,7 @@ export function MedicineStockHeader({
           <ol className="flex flex-wrap items-center gap-1.5 text-[12px] sm:text-[12.5px] text-muted">
             <li>
               <Link
-                href={`/${pharmacy.slug}`}
+                href={homeHref}
                 className="font-medium text-primary hover:text-primary-dark transition-colors"
               >
                 Home
@@ -63,7 +67,7 @@ export function MedicineStockHeader({
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2 mb-2">
                 <Link
-                  href={`/${pharmacy.slug}`}
+                  href={homeHref}
                   className="inline-flex items-center gap-1.5 rounded-full bg-white/12 border border-white/20 px-2.5 py-1 text-[11.5px] font-semibold text-mint hover:bg-white/20 transition-colors"
                 >
                   <ArrowLeft className="h-3 w-3 shrink-0" aria-hidden="true" />

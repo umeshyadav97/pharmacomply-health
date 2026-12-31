@@ -1,16 +1,20 @@
 import Link from "next/link";
 import { Building2, ClipboardList, FileCheck2, UserRound } from "lucide-react";
+import { getPharmacyStockHref } from "@/lib/navigation";
 import type { Pharmacy } from "@/types/pharmacy";
 
 type PharmacyHighlightsProps = {
   pharmacy: Pharmacy;
   totalPublishedRecords: number;
+  isSubdomainMode?: boolean;
 };
 
 export function PharmacyHighlights({
   pharmacy,
   totalPublishedRecords,
+  isSubdomainMode = false,
 }: PharmacyHighlightsProps) {
+  const stockHref = getPharmacyStockHref(pharmacy.slug, isSubdomainMode);
   const licenceCount = pharmacy.licences.length;
   const pharmacistCount =
     pharmacy.pharmacists !== undefined
@@ -39,7 +43,7 @@ export function PharmacyHighlights({
       description: `${pharmacistCount} registered`,
     },
     {
-      href: `/${pharmacy.slug}/medicine-stock`,
+      href: stockHref,
       icon: ClipboardList,
       title: "Medicine Stock",
       description: `${totalPublishedRecords} published`,

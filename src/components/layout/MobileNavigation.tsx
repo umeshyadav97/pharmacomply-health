@@ -1,8 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-import { ChevronRight, Phone, Pill, ShieldCheck, X } from "lucide-react";
+import { ChevronRight, Phone, ShieldCheck, X } from "lucide-react";
 import { formatTelHref } from "@/lib/pharmacy-resolver";
 import type { NavItem } from "@/lib/navigation";
 
@@ -69,7 +70,7 @@ export function MobileNavigation({
         {/* Top bar */}
         <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-4">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-primary text-white">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl">
               {logoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -78,7 +79,13 @@ export function MobileNavigation({
                   className="h-full w-full object-cover"
                 />
               ) : (
-                <Pill className="h-[18px] w-[18px]" aria-hidden="true" />
+                <Image
+                  src="/images/pharmacomply-logo.png"
+                  alt="PharmaComply logo"
+                  width={36}
+                  height={36}
+                  className="h-full w-full object-contain"
+                />
               )}
             </span>
             <div className="min-w-0">
