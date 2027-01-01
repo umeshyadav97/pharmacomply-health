@@ -89,21 +89,104 @@ function toNullableNumber(value: number | string | null | undefined): number | n
   return Number.isFinite(num) ? num : null;
 }
 
+const PHARMACY_IMAGES_BUCKET = "pharmacy-images";
+
+const UUID_PREFIX_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\//i;
+
+const DISALLOWED_STORAGE_SEGMENTS = new Set([
+  "licence",
+  "licences",
+  "license",
+  "licenses",
+  "private",
+  "document",
+  "documents",
+]);
+
+function normalizeStorageObjectPath(rawPath: string): string | null {
+  const withoutLeadingSlash = rawPath.replace(/^\/+/, "");
+  const withoutBucketPrefix = withoutLeadingSlash.startsWith(
+    `${PHARMACY_IMAGES_BUCKET}/`
+  )
+    ? withoutLeadingSlash.slice(PHARMACY_IMAGES_BUCKET.length + 1)
+    : withoutLeadingSlash;
+
+  const cleaned = withoutBucketPrefix.trim();
+  if (!cleaned || cleaned.includes("\\") || /[\u0000-\u001f\u007f]/.test(cleaned)) {
+    return null;
+  }
+
+  const segments = cleaned.split("/");
+  if (
+    segments.some(
+      (segment) =>
+        segment.length === 0 ||
+        segment === "." ||
+        segment === ".." ||
+        DISALLOWED_STORAGE_SEGMENTS.has(segment.toLowerCase())
+    )
+  ) {
+    return null;
+  }
+
+  return cleaned;
+}
+
 /**
- * Accepts already-resolved HTTP(S) URLs or root-relative paths.
- * Raw Storage object paths are omitted until the Storage bucket name is confirmed.
+ * Resolves a public image URL from the `pharmacy-images` Supabase Storage bucket.
+ *
+ * - Passes through valid `https://` / `http://` URLs and local root-relative asset paths (e.g. `/images/...`).
+ * - Resolves Storage object paths (e.g. `{pharmacy_id}/logo/logo.webp`,
+ *   `{pharmacy_id}/pharmacists/{filename}`) via `supabase.storage.from('pharmacy-images').getPublicUrl(path)`.
+ * - Blocks path traversal, backslashes, non-HTTP(S) schemes, and disallowed private/licence folders.
+ * - Returns `undefined` for null/empty/invalid paths so UI fallbacks render cleanly.
  */
-function toSafeMediaUrl(path: string | null | undefined): string | undefined {
+function resolvePublicImageUrl(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  path: string | null | undefined
+): string | undefined {
   if (!path) return undefined;
   const trimmed = path.trim();
-  if (
-    trimmed.startsWith("https://") ||
-    trimmed.startsWith("http://") ||
-    trimmed.startsWith("/")
-  ) {
-    return trimmed;
+  if (!trimmed) return undefined;
+
+  if (trimmed.startsWith("https://") || trimmed.startsWith("http://")) {
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+        return parsed.toString();
+      }
+      return undefined;
+    } catch {
+      return undefined;
+    }
   }
-  return undefined;
+
+  // Reject any other URI scheme (e.g. `javascript:`, `data:`, `blob:`, `file:`).
+  if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed)) {
+    return undefined;
+  }
+
+  // Keep local static assets (e.g. `/images/...`) untouched while allowing
+  // root-prefixed Storage paths (`/{uuid}/...` or `/pharmacy-images/...`) to resolve.
+  if (trimmed.startsWith("/")) {
+    const withoutSlash = trimmed.slice(1);
+    const isStoragePath =
+      withoutSlash.startsWith(`${PHARMACY_IMAGES_BUCKET}/`) ||
+      UUID_PREFIX_PATTERN.test(withoutSlash);
+    if (!isStoragePath) {
+      return trimmed.includes("..") || trimmed.includes("\\") ? undefined : trimmed;
+    }
+  }
+
+  const objectPath = normalizeStorageObjectPath(trimmed);
+  if (!objectPath) return undefined;
+
+  const { data } = supabase.storage
+    .from(PHARMACY_IMAGES_BUCKET)
+    .getPublicUrl(objectPath);
+
+  return data?.publicUrl || undefined;
 }
 
 function parseStockStatus(status: string): StockStatus {
@@ -175,14 +258,17 @@ function mapLicence(row: PublicDrugLicenceRow): DrugLicence {
   };
 }
 
-function mapPharmacist(row: PublicPharmacistRow): PharmacistInfo {
+function mapPharmacist(
+  row: PublicPharmacistRow,
+  supabase: Awaited<ReturnType<typeof createClient>>
+): PharmacistInfo {
   return {
     id: row.id,
     fullName: row.full_name,
     registrationNumber: row.registration_number,
     council: row.council ?? "",
     qualification: row.qualification ?? undefined,
-    photoUrl: toSafeMediaUrl(row.photo_path),
+    photoUrl: resolvePublicImageUrl(supabase, row.photo_path),
     availabilityNote: row.availability_note ?? undefined,
     isPrimary: row.is_primary === true,
     sortOrder: row.sort_order ?? 0,
@@ -408,6 +494,7 @@ async function loadPharmacyByProfile(
       visibilitySettingsResult,
       publicationResult,
       medicinesResult,
+      storePhotoResult,
     ] = await Promise.all([
       supabase
         .from("public_drug_licences")
@@ -446,6 +533,12 @@ async function loadPharmacyByProfile(
         .select(MEDICINE_COLUMNS)
         .eq("pharmacy_id", profile.id)
         .order("name", { ascending: true }),
+      supabase
+        .from("pharmacies")
+        .select("store_photo_path, show_public_phone, show_public_email")
+        .eq("id", profile.id)
+        .eq("status", "active")
+        .maybeSingle(),
     ]);
 
     if (licencesResult.error) {
@@ -547,6 +640,37 @@ async function loadPharmacyByProfile(
         null) as PharmacyDisplaySettingsRow | null;
     }
 
+    // Read `store_photo_path`, `show_public_phone`, and `show_public_email` from
+    // `public.pharmacies` scoped to the active pharmacy returned by
+    // `public_pharmacy_profiles`. NULL/missing visibility flags default to `true`
+    // for backward compatibility; only explicit `false` hides contact info.
+    let storePhotoPath: string | null = null;
+    let showPublicPhone = true;
+    let showPublicEmail = true;
+    if (storePhotoResult.error) {
+      if (
+        storePhotoResult.error.code !== "42501" &&
+        storePhotoResult.error.code !== "42703"
+      ) {
+        console.error(
+          "[pharmacy-repository] Failed to load pharmacies public media/contact flags",
+          {
+            code: storePhotoResult.error.code,
+            message: storePhotoResult.error.message,
+          }
+        );
+      }
+    } else if (storePhotoResult.data) {
+      const pharmacyExtrasRow = storePhotoResult.data as {
+        store_photo_path?: string | null;
+        show_public_phone?: boolean | null;
+        show_public_email?: boolean | null;
+      };
+      storePhotoPath = pharmacyExtrasRow.store_photo_path ?? null;
+      showPublicPhone = pharmacyExtrasRow.show_public_phone !== false;
+      showPublicEmail = pharmacyExtrasRow.show_public_email !== false;
+    }
+
     const licenceRows = (licencesResult.data ?? []) as PublicDrugLicenceRow[];
     const pharmacistRows = (pharmacistsResult.data ?? []) as PublicPharmacistRow[];
     const settingsRow = (settingsResult.data ?? null) as PharmacySettingsRow | null;
@@ -560,15 +684,15 @@ async function loadPharmacyByProfile(
         seenPharmacistIds.add(row.id);
         return true;
       })
-      .map(mapPharmacist);
+      .map((row) => mapPharmacist(row, supabase));
 
     const isHospitalPharmacy = profile.pharmacy_type === "hospital";
     const licences = licenceRows.map(mapLicence);
-    const websiteSettings = mapWebsiteSettings(
-      profile.slug,
-      settingsRow,
-      displaySettingsRow
-    );
+    const websiteSettings: PharmacyWebsiteSettings = {
+      ...mapWebsiteSettings(profile.slug, settingsRow, displaySettingsRow),
+      showPublicPhone,
+      showPublicEmail,
+    };
     const stockMeta = mapStockMeta(publicationRow, settingsRow);
     const shouldShowStock =
       stockMeta.isPublished && (websiteSettings.showMedicineStock ?? true);
@@ -583,7 +707,8 @@ async function loadPharmacyByProfile(
       slug: profile.slug,
       name: profile.name,
       shortName: profile.short_name ?? undefined,
-      logoUrl: toSafeMediaUrl(profile.logo_path),
+      logoUrl: resolvePublicImageUrl(supabase, profile.logo_path),
+      storePhotoUrl: resolvePublicImageUrl(supabase, storePhotoPath),
       tagline: profile.tagline ?? "",
       description: profile.description ?? "",
       // `is_demo_data` is not present in `public_pharmacy_profiles`.
@@ -594,9 +719,11 @@ async function loadPharmacyByProfile(
         city: profile.city ?? "",
         state: profile.state ?? "",
         pincode: profile.pincode ?? "",
-        phone: profile.phone ?? "",
-        alternatePhone: profile.alternate_phone ?? undefined,
-        email: profile.email ?? undefined,
+        phone: showPublicPhone ? (profile.phone ?? "") : "",
+        alternatePhone: showPublicPhone
+          ? (profile.alternate_phone ?? undefined)
+          : undefined,
+        email: showPublicEmail ? (profile.email ?? undefined) : undefined,
         hours: profile.opening_hours ?? "Hours not provided",
         emergencyNote: profile.emergency_note ?? undefined,
         mapUrl: profile.map_url ?? undefined,

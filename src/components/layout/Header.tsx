@@ -6,6 +6,7 @@ import { Menu, Phone } from "lucide-react";
 import { formatTelHref } from "@/lib/pharmacy-resolver";
 import type { NavItem } from "@/lib/navigation";
 import { MobileNavigation } from "@/components/layout/MobileNavigation";
+import { ImageWithFallback } from "@/components/ui/ImageWithFallback";
 
 type HeaderProps = {
   pharmacyName: string;
@@ -42,6 +43,7 @@ export function Header({
   const [activeHash, setActiveHash] = useState<string>("#overview");
 
   const hasRouteActive = navItems.some((item) => item.isActive);
+  const hasPublicPhone = phone.trim().length > 0;
   void variant;
 
   useEffect(() => {
@@ -105,16 +107,15 @@ export function Header({
             aria-label={`${pharmacyName} home`}
           >
             <span className="relative flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-mint text-primary border border-primary/15 transition-transform duration-200 group-hover:scale-105">
-              {logoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={logoUrl}
-                  alt={`${pharmacyName} logo`}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <MedicalCrossIcon className="h-[19px] w-[19px]" />
-              )}
+              <ImageWithFallback
+                src={logoUrl}
+                alt={`${pharmacyName} logo`}
+                width={44}
+                height={44}
+                loading="eager"
+                className="h-full w-full object-cover"
+                fallback={<MedicalCrossIcon className="h-[19px] w-[19px]" />}
+              />
             </span>
             <span className="min-w-0 flex flex-col">
               <span className="truncate text-[14.5px] sm:text-[15.5px] font-bold text-ink leading-tight">
@@ -176,21 +177,25 @@ export function Header({
 
           {/* Actions */}
           <div className="flex items-center gap-2 shrink-0">
-            <a
-              href={formatTelHref(phone)}
-              className="hidden md:inline-flex items-center gap-2 min-h-[42px] rounded-full bg-primary px-4 lg:px-5 py-2 text-[13px] font-semibold text-white whitespace-nowrap shadow-[0_8px_18px_-8px_rgba(7,91,70,0.48)] transition-all duration-200 hover:bg-primary-dark active:scale-[0.98]"
-            >
-              <Phone className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Contact Pharmacy</span>
-            </a>
+            {hasPublicPhone ? (
+              <>
+                <a
+                  href={formatTelHref(phone)}
+                  className="hidden md:inline-flex items-center gap-2 min-h-[42px] rounded-full bg-primary px-4 lg:px-5 py-2 text-[13px] font-semibold text-white whitespace-nowrap shadow-[0_8px_18px_-8px_rgba(7,91,70,0.48)] transition-all duration-200 hover:bg-primary-dark active:scale-[0.98]"
+                >
+                  <Phone className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Contact Pharmacy</span>
+                </a>
 
-            <a
-              href={formatTelHref(phone)}
-              aria-label={`Call ${pharmacyName}`}
-              className="md:hidden flex h-10 w-10 items-center justify-center rounded-full bg-mint text-primary-dark border border-primary/20 transition-colors hover:bg-primary hover:text-white"
-            >
-              <Phone className="h-[17px] w-[17px]" aria-hidden="true" />
-            </a>
+                <a
+                  href={formatTelHref(phone)}
+                  aria-label={`Call ${pharmacyName}`}
+                  className="md:hidden flex h-10 w-10 items-center justify-center rounded-full bg-mint text-primary-dark border border-primary/20 transition-colors hover:bg-primary hover:text-white"
+                >
+                  <Phone className="h-[17px] w-[17px]" aria-hidden="true" />
+                </a>
+              </>
+            ) : null}
 
             <button
               type="button"

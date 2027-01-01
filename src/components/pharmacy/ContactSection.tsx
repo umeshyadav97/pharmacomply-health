@@ -1,4 +1,4 @@
-import { Clock3, ExternalLink, MapPin, Navigation, Phone } from "lucide-react";
+import { Clock3, ExternalLink, Mail, MapPin, Navigation, Phone } from "lucide-react";
 import { ButtonLink } from "@/components/ui/Button";
 import { formatTelHref } from "@/lib/pharmacy-resolver";
 import type { Pharmacy } from "@/types/pharmacy";
@@ -8,6 +8,10 @@ type ContactSectionProps = {
 };
 
 export function ContactSection({ pharmacy }: ContactSectionProps) {
+  const hasPublicPhone = pharmacy.contact.phone.trim().length > 0;
+  const hasPublicEmail = Boolean(pharmacy.contact.email?.trim());
+  const hasActions = hasPublicPhone || Boolean(pharmacy.contact.mapUrl);
+
   return (
     <section id="contact" className="pb-10 md:pb-14 bg-white scroll-mt-20">
       <div className="page-container">
@@ -30,65 +34,102 @@ export function ContactSection({ pharmacy }: ContactSectionProps) {
 
               <p className="mt-2.5 max-w-xl text-[14.5px] sm:text-[15px] leading-relaxed text-mint/90">
                 {pharmacy.contact.emergencyNote ??
-                  "Call the pharmacy to confirm current medicine availability or opening hours."}
+                  (hasPublicPhone
+                    ? "Call the pharmacy to confirm current medicine availability or opening hours."
+                    : "Visit the pharmacy during opening hours to confirm current medicine availability.")}
               </p>
 
-              <div className="mt-5 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
-                <ButtonLink
-                  href={formatTelHref(pharmacy.contact.phone)}
-                  variant="light"
-                  size="lg"
-                  fullWidthOnMobile
-                  className="font-bold"
-                >
-                  <Phone className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>Call Pharmacy</span>
-                </ButtonLink>
+              {hasActions ? (
+                <div className="mt-5 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
+                  {hasPublicPhone ? (
+                    <ButtonLink
+                      href={formatTelHref(pharmacy.contact.phone)}
+                      variant="light"
+                      size="lg"
+                      fullWidthOnMobile
+                      className="font-bold"
+                    >
+                      <Phone className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>Call Pharmacy</span>
+                    </ButtonLink>
+                  ) : null}
 
-                {pharmacy.contact.mapUrl ? (
-                  <ButtonLink
-                    href={pharmacy.contact.mapUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    variant="outline-light"
-                    size="lg"
-                    fullWidthOnMobile
-                  >
-                    <Navigation
-                      className="h-4 w-4 shrink-0"
-                      aria-hidden="true"
-                    />
-                    <span>Get Directions</span>
-                    <ExternalLink
-                      className="h-3.5 w-3.5 shrink-0 opacity-80"
-                      aria-hidden="true"
-                    />
-                  </ButtonLink>
-                ) : null}
-              </div>
+                  {pharmacy.contact.mapUrl ? (
+                    <ButtonLink
+                      href={pharmacy.contact.mapUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      variant="outline-light"
+                      size="lg"
+                      fullWidthOnMobile
+                    >
+                      <Navigation
+                        className="h-4 w-4 shrink-0"
+                        aria-hidden="true"
+                      />
+                      <span>Get Directions</span>
+                      <ExternalLink
+                        className="h-3.5 w-3.5 shrink-0 opacity-80"
+                        aria-hidden="true"
+                      />
+                    </ButtonLink>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
 
             {/* Structured contact card */}
             <div className="lg:col-span-5 min-w-0">
               <div className="rounded-2xl bg-white/10 border border-white/20 backdrop-blur-sm p-4 sm:p-5 flex flex-col gap-3.5">
-                <div className="flex items-start gap-3 min-w-0">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 text-accent">
-                    <Phone className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-[11px] font-medium text-mint/75">
-                      Phone
-                    </p>
-                    <a
-                      href={formatTelHref(pharmacy.contact.phone)}
-                      className="mt-0.5 block text-[15px] font-bold text-white hover:text-accent transition-colors wrap-anywhere"
-                    >
-                      {pharmacy.contact.phone}
-                    </a>
+                {hasPublicPhone ? (
+                  <div className="flex items-start gap-3 min-w-0">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 text-accent">
+                      <Phone className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-medium text-mint/75">
+                        Phone
+                      </p>
+                      <a
+                        href={formatTelHref(pharmacy.contact.phone)}
+                        className="mt-0.5 block text-[15px] font-bold text-white hover:text-accent transition-colors wrap-anywhere"
+                      >
+                        {pharmacy.contact.phone}
+                      </a>
+                    </div>
                   </div>
-                </div>
+                ) : null}
 
-                <div className="flex items-start gap-3 min-w-0 pt-3 border-t border-white/15">
+                {hasPublicEmail ? (
+                  <div
+                    className={`flex items-start gap-3 min-w-0 ${
+                      hasPublicPhone ? "pt-3 border-t border-white/15" : ""
+                    }`}
+                  >
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 text-accent">
+                      <Mail className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-medium text-mint/75">
+                        Email
+                      </p>
+                      <a
+                        href={`mailto:${pharmacy.contact.email}`}
+                        className="mt-0.5 block text-[13.5px] font-semibold text-white hover:text-accent transition-colors wrap-anywhere"
+                      >
+                        {pharmacy.contact.email}
+                      </a>
+                    </div>
+                  </div>
+                ) : null}
+
+                <div
+                  className={`flex items-start gap-3 min-w-0 ${
+                    hasPublicPhone || hasPublicEmail
+                      ? "pt-3 border-t border-white/15"
+                      : ""
+                  }`}
+                >
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 text-accent">
                     <MapPin className="h-4 w-4" aria-hidden="true" />
                   </span>

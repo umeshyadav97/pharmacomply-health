@@ -1,6 +1,7 @@
 import { CalendarDays, ExternalLink, Navigation } from "lucide-react";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Badge } from "@/components/ui/Badge";
+import { PharmacyOverviewCard } from "@/components/pharmacy/PharmacyOverviewCard";
 import { formatTelHref } from "@/lib/pharmacy-resolver";
 import type { Pharmacy } from "@/types/pharmacy";
 
@@ -22,7 +23,10 @@ export function PharmacyDetails({ pharmacy }: PharmacyDetailsProps) {
         />
 
         {/* Grouped pharmacy information card — subtle border, clean surface, light elevation */}
-        <div className="rounded-2xl border border-border bg-surface p-5 sm:p-6 shadow-[0_1px_3px_rgba(24,53,44,0.05)]">
+        <PharmacyOverviewCard
+          pharmacyName={pharmacy.name}
+          storePhotoUrl={pharmacy.storePhotoUrl}
+        >
           <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 sm:gap-4 pb-4 border-b border-border">
             <div className="min-w-0">
               <p className="text-[11.5px] font-medium uppercase tracking-[0.06em] text-muted">
@@ -121,7 +125,7 @@ export function PharmacyDetails({ pharmacy }: PharmacyDetailsProps) {
               </div>
             ) : null}
           </dl>
-        </div>
+        </PharmacyOverviewCard>
 
         {/* Compact Drug Licence Records — 2 columns desktop, 1 column mobile */}
         <div id="licences" className="mt-8 md:mt-10 scroll-mt-24">

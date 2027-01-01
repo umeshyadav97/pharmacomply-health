@@ -1,7 +1,7 @@
-import Image from "next/image";
 import { UserRound } from "lucide-react";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Badge } from "@/components/ui/Badge";
+import { ImageWithFallback } from "@/components/ui/ImageWithFallback";
 import type { PharmacistInfo } from "@/types/pharmacy";
 
 type PharmacistProfileProps = {
@@ -24,21 +24,21 @@ function PharmacistCard({
     <article className="h-full min-w-0 rounded-2xl border border-border bg-surface/70 p-4 sm:p-5 shadow-[0_1px_3px_rgba(24,53,44,0.05)] flex flex-col gap-3.5">
       <div className="flex items-start gap-3.5 min-w-0">
         <div className="relative h-16 w-16 sm:h-[72px] sm:w-[72px] shrink-0 overflow-hidden rounded-xl border border-border bg-mint-surface flex items-center justify-center">
-          {pharmacist.photoUrl ? (
-            <Image
-              src={pharmacist.photoUrl}
-              alt={`Photograph of ${pharmacist.fullName}`}
-              fill
-              sizes="72px"
-              className="object-cover"
-            />
-          ) : (
-            <UserRound
-              className="h-6 w-6 text-primary/75"
-              strokeWidth={1.6}
-              aria-hidden="true"
-            />
-          )}
+          <ImageWithFallback
+            src={pharmacist.photoUrl}
+            alt={`Photograph of ${pharmacist.fullName}`}
+            width={72}
+            height={72}
+            loading="lazy"
+            className="h-full w-full object-cover"
+            fallback={
+              <UserRound
+                className="h-6 w-6 text-primary/75"
+                strokeWidth={1.6}
+                aria-hidden="true"
+              />
+            }
+          />
         </div>
 
         <div className="min-w-0 flex-1">

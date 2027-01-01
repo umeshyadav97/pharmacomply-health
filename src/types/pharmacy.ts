@@ -114,6 +114,8 @@ export type PharmacyWebsiteSettings = {
   showMedicineGenericName?: boolean;
   showMedicineManufacturer?: boolean;
   showLastStockUpdate?: boolean;
+  showPublicPhone?: boolean;
+  showPublicEmail?: boolean;
   showStockStatus: boolean;
   showCategoryFilters: boolean;
   /** Keep optional until the exact retail website disclosure requirement is confirmed. */
@@ -151,6 +153,8 @@ export type Pharmacy = {
   shortName?: string;
   /** Optional custom pharmacy logo URL; falls back cleanly to a crisp icon badge when omitted. */
   logoUrl?: string;
+  /** Optional uploaded pharmacy store photograph URL (never falls back to `logoUrl`). */
+  storePhotoUrl?: string;
   tagline: string;
   description: string;
   isDemoData: boolean;

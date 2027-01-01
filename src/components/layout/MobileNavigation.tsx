@@ -6,6 +6,7 @@ import { useEffect, useRef } from "react";
 import { ChevronRight, Phone, ShieldCheck, X } from "lucide-react";
 import { formatTelHref } from "@/lib/pharmacy-resolver";
 import type { NavItem } from "@/lib/navigation";
+import { ImageWithFallback } from "@/components/ui/ImageWithFallback";
 
 type MobileNavigationProps = {
   isOpen: boolean;
@@ -25,6 +26,7 @@ export function MobileNavigation({
   navItems,
 }: MobileNavigationProps) {
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const hasPublicPhone = phone.trim().length > 0;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -71,22 +73,23 @@ export function MobileNavigation({
         <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-4">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl">
-              {logoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={logoUrl}
-                  alt={`${pharmacyName} logo`}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <Image
-                  src="/images/pharmacomply-logo.png"
-                  alt="PharmaComply logo"
-                  width={36}
-                  height={36}
-                  className="h-full w-full object-contain"
-                />
-              )}
+              <ImageWithFallback
+                src={logoUrl}
+                alt={`${pharmacyName} logo`}
+                width={36}
+                height={36}
+                loading="eager"
+                className="h-full w-full object-cover"
+                fallback={
+                  <Image
+                    src="/images/pharmacomply-logo.png"
+                    alt="PharmaComply logo"
+                    width={36}
+                    height={36}
+                    className="h-full w-full object-contain"
+                  />
+                }
+              />
             </span>
             <div className="min-w-0">
               <p className="truncate text-[14px] font-bold text-ink">{pharmacyName}</p>
@@ -140,16 +143,18 @@ export function MobileNavigation({
         </nav>
 
         {/* Bottom CTA */}
-        <div className="border-t border-border p-4 bg-surface/60">
-          <a
-            href={formatTelHref(phone)}
-            onClick={onClose}
-            className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-primary px-5 py-3 text-[14.5px] font-semibold text-white shadow-[0_8px_18px_-8px_rgba(7,91,70,0.45)] hover:bg-primary-dark transition-colors"
-          >
-            <Phone className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Call {phone}</span>
-          </a>
-        </div>
+        {hasPublicPhone ? (
+          <div className="border-t border-border p-4 bg-surface/60">
+            <a
+              href={formatTelHref(phone)}
+              onClick={onClose}
+              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-primary px-5 py-3 text-[14.5px] font-semibold text-white shadow-[0_8px_18px_-8px_rgba(7,91,70,0.45)] hover:bg-primary-dark transition-colors"
+            >
+              <Phone className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Call {phone}</span>
+            </a>
+          </div>
+        ) : null}
       </aside>
     </div>
   );

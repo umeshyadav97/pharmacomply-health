@@ -4,6 +4,7 @@ import { Clock3, Mail, Phone } from "lucide-react";
 import { formatTelHref } from "@/lib/pharmacy-resolver";
 import type { NavItem } from "@/lib/navigation";
 import type { Pharmacy } from "@/types/pharmacy";
+import { ImageWithFallback } from "@/components/ui/ImageWithFallback";
 
 type FooterProps = {
   pharmacy: Pharmacy;
@@ -13,6 +14,7 @@ type FooterProps = {
 
 export function Footer({ pharmacy, navItems, homeHref = "#overview" }: FooterProps) {
   const year = new Date().getFullYear();
+  const hasPublicPhone = pharmacy.contact.phone.trim().length > 0;
 
   return (
     <footer className="w-full bg-surface border-t border-border pt-10 pb-7 md:pt-12 md:pb-8">
@@ -22,22 +24,23 @@ export function Footer({ pharmacy, navItems, homeHref = "#overview" }: FooterPro
           <div className="sm:col-span-2 lg:col-span-5 min-w-0">
             <Link href={homeHref} className="inline-flex items-center gap-3 max-w-full">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl">
-                {pharmacy.logoUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={pharmacy.logoUrl}
-                    alt={`${pharmacy.name} logo`}
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <Image
-                    src="/images/pharmacomply-logo.png"
-                    alt="PharmaComply logo"
-                    width={40}
-                    height={40}
-                    className="h-full w-full object-contain"
-                  />
-                )}
+                <ImageWithFallback
+                  src={pharmacy.logoUrl}
+                  alt={`${pharmacy.name} logo`}
+                  width={40}
+                  height={40}
+                  loading="lazy"
+                  className="h-full w-full object-cover"
+                  fallback={
+                    <Image
+                      src="/images/pharmacomply-logo.png"
+                      alt="PharmaComply logo"
+                      width={40}
+                      height={40}
+                      className="h-full w-full object-contain"
+                    />
+                  }
+                />
               </span>
               <span className="text-[15.5px] font-bold text-ink leading-tight wrap-anywhere">
                 {pharmacy.name}
@@ -75,15 +78,17 @@ export function Footer({ pharmacy, navItems, homeHref = "#overview" }: FooterPro
           <div className="lg:col-span-4 min-w-0">
             <h3 className="text-[13px] font-bold text-ink mb-3">Contact</h3>
             <ul className="flex flex-col gap-2.5 text-[13.5px] text-muted">
-              <li className="flex items-center gap-2.5 min-w-0">
-                <Phone className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                <a
-                  href={formatTelHref(pharmacy.contact.phone)}
-                  className="font-medium text-ink hover:text-primary transition-colors wrap-anywhere"
-                >
-                  {pharmacy.contact.phone}
-                </a>
-              </li>
+              {hasPublicPhone ? (
+                <li className="flex items-center gap-2.5 min-w-0">
+                  <Phone className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                  <a
+                    href={formatTelHref(pharmacy.contact.phone)}
+                    className="font-medium text-ink hover:text-primary transition-colors wrap-anywhere"
+                  >
+                    {pharmacy.contact.phone}
+                  </a>
+                </li>
+              ) : null}
               {pharmacy.contact.email ? (
                 <li className="flex items-center gap-2.5 min-w-0">
                   <Mail className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
