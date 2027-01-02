@@ -147,9 +147,7 @@ export function PharmacyDetails({ pharmacy }: PharmacyDetailsProps) {
               }`}
             >
               {pharmacy.licences.map((licence) => {
-                const showDistinctHolder =
-                  licence.holderName &&
-                  licence.holderName.trim() !== pharmacy.licenceHolderName.trim();
+                const hasHolder = licence.holderName.trim().length > 0;
                 const validityText =
                   licence.validFrom && licence.validUntil
                     ? `${licence.validFrom} to ${licence.validUntil}`
@@ -164,16 +162,23 @@ export function PharmacyDetails({ pharmacy }: PharmacyDetailsProps) {
                     key={`${licence.number}-${licence.type}`}
                     className="h-full min-w-0 rounded-2xl border border-border bg-surface/70 p-4 sm:p-5 shadow-[0_1px_3px_rgba(24,53,44,0.05)]"
                   >
-                    <div className="flex flex-wrap items-start justify-between gap-2 pb-3 border-b border-border">
+                    <div className="flex flex-nowrap items-center justify-between gap-3 pb-3 border-b border-border">
                       <div className="min-w-0">
-                        <p className="text-[11.5px] font-medium text-muted">
+                        <p className="text-[11px] sm:text-[11.5px] font-medium text-muted">
                           Licence number
                         </p>
-                        <h4 className="mt-0.5 text-[16px] font-bold text-ink wrap-anywhere">
+                        <h4 className="mt-0.5 text-[14.5px] sm:text-[16px] font-bold text-ink wrap-anywhere">
                           {licence.number}
                         </h4>
                       </div>
-                      {licence.isDemoData ? <Badge tone="amber">Demo</Badge> : null}
+                      <div className="flex items-center justify-end gap-2 min-w-0 text-right">
+                        {hasHolder ? (
+                          <p className="text-[15px] sm:text-[18px] font-bold text-ink leading-snug wrap-anywhere">
+                            {licence.holderName}
+                          </p>
+                        ) : null}
+                        {licence.isDemoData ? <Badge tone="amber">Demo</Badge> : null}
+                      </div>
                     </div>
 
                     <dl className="pt-3 grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-2.5 text-[13px]">
@@ -191,17 +196,6 @@ export function PharmacyDetails({ pharmacy }: PharmacyDetailsProps) {
                           </dt>
                           <dd className="mt-0.5 text-ink wrap-anywhere">
                             {licence.authority}
-                          </dd>
-                        </div>
-                      ) : null}
-
-                      {showDistinctHolder ? (
-                        <div className="sm:col-span-2 min-w-0">
-                          <dt className="text-[11.5px] font-medium text-muted">
-                            Licence holder
-                          </dt>
-                          <dd className="mt-0.5 font-medium text-ink wrap-anywhere">
-                            {licence.holderName}
                           </dd>
                         </div>
                       ) : null}

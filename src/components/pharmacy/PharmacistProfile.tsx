@@ -2,6 +2,7 @@ import { UserRound } from "lucide-react";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Badge } from "@/components/ui/Badge";
 import { ImageWithFallback } from "@/components/ui/ImageWithFallback";
+import { formatTelHref } from "@/lib/pharmacy-resolver";
 import type { PharmacistInfo } from "@/types/pharmacy";
 
 type PharmacistProfileProps = {
@@ -19,6 +20,8 @@ function PharmacistCard({
 }) {
   const hasCouncil = pharmacist.council.trim().length > 0;
   const hasQualification = Boolean(pharmacist.qualification?.trim());
+  const hasPhone = Boolean(pharmacist.phone?.trim());
+  const hasEmail = Boolean(pharmacist.email?.trim());
 
   return (
     <article className="h-full min-w-0 rounded-2xl border border-border bg-surface/70 p-4 sm:p-5 shadow-[0_1px_3px_rgba(24,53,44,0.05)] flex flex-col gap-3.5">
@@ -63,9 +66,9 @@ function PharmacistCard({
         </div>
       </div>
 
-      <dl className="pt-3 border-t border-border grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-2 text-[13px]">
+      <dl className="pt-3 border-t border-border grid grid-cols-2 gap-x-4 sm:gap-x-5 gap-y-2.5 sm:gap-y-2 text-[12.5px] sm:text-[13px]">
         <div className="min-w-0">
-          <dt className="text-[11.5px] font-medium text-muted">
+          <dt className="text-[11px] sm:text-[11.5px] font-medium text-muted">
             Registration number
           </dt>
           <dd className="mt-0.5 font-semibold text-ink wrap-anywhere">
@@ -75,7 +78,9 @@ function PharmacistCard({
 
         {hasQualification ? (
           <div className="min-w-0">
-            <dt className="text-[11.5px] font-medium text-muted">Qualification</dt>
+            <dt className="text-[11px] sm:text-[11.5px] font-medium text-muted">
+              Qualification
+            </dt>
             <dd className="mt-0.5 text-ink wrap-anywhere">
               {pharmacist.qualification}
             </dd>
@@ -83,12 +88,44 @@ function PharmacistCard({
         ) : null}
 
         {hasCouncil ? (
-          <div className="sm:col-span-2 min-w-0">
-            <dt className="text-[11.5px] font-medium text-muted">
+          <div className="col-span-2 min-w-0">
+            <dt className="text-[11px] sm:text-[11.5px] font-medium text-muted">
               State pharmacy council
             </dt>
             <dd className="mt-0.5 text-ink/90 wrap-anywhere leading-snug">
               {pharmacist.council}
+            </dd>
+          </div>
+        ) : null}
+
+        {hasPhone ? (
+          <div className="min-w-0">
+            <dt className="text-[11px] sm:text-[11.5px] font-medium text-muted">
+              Phone
+            </dt>
+            <dd className="mt-0.5 font-medium text-ink wrap-anywhere">
+              <a
+                href={formatTelHref(pharmacist.phone!)}
+                className="hover:text-primary transition-colors"
+              >
+                {pharmacist.phone}
+              </a>
+            </dd>
+          </div>
+        ) : null}
+
+        {hasEmail ? (
+          <div className="min-w-0">
+            <dt className="text-[11px] sm:text-[11.5px] font-medium text-muted">
+              Email
+            </dt>
+            <dd className="mt-0.5 text-ink wrap-anywhere">
+              <a
+                href={`mailto:${pharmacist.email}`}
+                className="hover:text-primary transition-colors"
+              >
+                {pharmacist.email}
+              </a>
             </dd>
           </div>
         ) : null}

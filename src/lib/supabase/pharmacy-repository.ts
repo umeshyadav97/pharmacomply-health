@@ -260,7 +260,8 @@ function mapLicence(row: PublicDrugLicenceRow): DrugLicence {
 
 function mapPharmacist(
   row: PublicPharmacistRow,
-  supabase: Awaited<ReturnType<typeof createClient>>
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  contact?: { phone?: string; email?: string }
 ): PharmacistInfo {
   return {
     id: row.id,
@@ -269,6 +270,8 @@ function mapPharmacist(
     council: row.council ?? "",
     qualification: row.qualification ?? undefined,
     photoUrl: resolvePublicImageUrl(supabase, row.photo_path),
+    phone: contact?.phone,
+    email: contact?.email,
     availabilityNote: row.availability_note ?? undefined,
     isPrimary: row.is_primary === true,
     sortOrder: row.sort_order ?? 0,
@@ -489,6 +492,7 @@ async function loadPharmacyByProfile(
     const [
       licencesResult,
       pharmacistsResult,
+      pharmacistContactsResult,
       settingsResult,
       displaySettingsResult,
       visibilitySettingsResult,
@@ -508,6 +512,11 @@ async function loadPharmacyByProfile(
         .order("is_primary", { ascending: false })
         .order("sort_order", { ascending: true })
         .order("full_name", { ascending: true }),
+      supabase
+        .from("pharmacists")
+        .select("id, phone, email")
+        .eq("pharmacy_id", profile.id)
+        .eq("is_public", true),
       supabase
         .from("pharmacy_settings")
         .select(PHARMACY_SETTINGS_COLUMNS)
@@ -677,6 +686,36 @@ async function loadPharmacyByProfile(
     const publicationRow = (publicationResult.data ?? null) as StockPublicationRow | null;
     const medicineRows = (medicinesResult.data ?? []) as PublicMedicineRow[];
 
+    const pharmacistContactMap = new Map<
+      string,
+      { phone?: string; email?: string }
+    >();
+    if (pharmacistContactsResult.error) {
+      if (
+        pharmacistContactsResult.error.code !== "42501" &&
+        pharmacistContactsResult.error.code !== "42703"
+      ) {
+        console.error(
+          "[pharmacy-repository] Failed to load pharmacists contact fields",
+          {
+            code: pharmacistContactsResult.error.code,
+            message: pharmacistContactsResult.error.message,
+          }
+        );
+      }
+    } else if (pharmacistContactsResult.data) {
+      for (const entry of pharmacistContactsResult.data as Array<{
+        id: string;
+        phone?: string | null;
+        email?: string | null;
+      }>) {
+        pharmacistContactMap.set(entry.id, {
+          phone: showPublicPhone ? (entry.phone?.trim() || undefined) : undefined,
+          email: showPublicEmail ? (entry.email?.trim() || undefined) : undefined,
+        });
+      }
+    }
+
     const seenPharmacistIds = new Set<string>();
     const pharmacists = pharmacistRows
       .filter((row) => {
@@ -684,7 +723,7 @@ async function loadPharmacyByProfile(
         seenPharmacistIds.add(row.id);
         return true;
       })
-      .map((row) => mapPharmacist(row, supabase));
+      .map((row) => mapPharmacist(row, supabase, pharmacistContactMap.get(row.id)));
 
     const isHospitalPharmacy = profile.pharmacy_type === "hospital";
     const licences = licenceRows.map(mapLicence);

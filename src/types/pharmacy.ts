@@ -80,6 +80,8 @@ export type PharmacistInfo = {
   council: string;
   qualification?: string;
   photoUrl?: string;
+  phone?: string;
+  email?: string;
   availabilityNote?: string;
   isPrimary?: boolean;
   sortOrder?: number;

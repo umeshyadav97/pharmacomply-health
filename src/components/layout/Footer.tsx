@@ -14,7 +14,26 @@ type FooterProps = {
 
 export function Footer({ pharmacy, navItems, homeHref = "#overview" }: FooterProps) {
   const year = new Date().getFullYear();
-  const hasPublicPhone = pharmacy.contact.phone.trim().length > 0;
+  const pharmacistList =
+    pharmacy.pharmacists && pharmacy.pharmacists.length > 0
+      ? pharmacy.pharmacists
+      : [pharmacy.pharmacist];
+  const footerPhones = Array.from(
+    new Set(
+      [
+        ...pharmacistList.map((p) => p.phone?.trim() ?? ""),
+        pharmacy.contact.phone.trim(),
+      ].filter((num) => num.length > 0)
+    )
+  );
+  const footerEmails = Array.from(
+    new Set(
+      [
+        ...pharmacistList.map((p) => p.email?.trim() ?? ""),
+        pharmacy.contact.email?.trim() ?? "",
+      ].filter((addr) => addr.length > 0)
+    )
+  );
 
   return (
     <footer className="w-full bg-surface border-t border-border pt-10 pb-7 md:pt-12 md:pb-8">
@@ -78,26 +97,46 @@ export function Footer({ pharmacy, navItems, homeHref = "#overview" }: FooterPro
           <div className="lg:col-span-4 min-w-0">
             <h3 className="text-[13px] font-bold text-ink mb-3">Contact</h3>
             <ul className="flex flex-col gap-2.5 text-[13.5px] text-muted">
-              {hasPublicPhone ? (
-                <li className="flex items-center gap-2.5 min-w-0">
-                  <Phone className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                  <a
-                    href={formatTelHref(pharmacy.contact.phone)}
-                    className="font-medium text-ink hover:text-primary transition-colors wrap-anywhere"
-                  >
-                    {pharmacy.contact.phone}
-                  </a>
+              {footerPhones.length > 0 ? (
+                <li className="flex items-start gap-2.5 min-w-0">
+                  <Phone
+                    className="h-4 w-4 shrink-0 text-primary mt-0.5"
+                    aria-hidden="true"
+                  />
+                  <span className="wrap-anywhere">
+                    {footerPhones.map((num, index) => (
+                      <span key={num}>
+                        {index > 0 ? ", " : null}
+                        <a
+                          href={formatTelHref(num)}
+                          className="font-medium text-ink hover:text-primary transition-colors"
+                        >
+                          {num}
+                        </a>
+                      </span>
+                    ))}
+                  </span>
                 </li>
               ) : null}
-              {pharmacy.contact.email ? (
-                <li className="flex items-center gap-2.5 min-w-0">
-                  <Mail className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                  <a
-                    href={`mailto:${pharmacy.contact.email}`}
-                    className="hover:text-primary transition-colors wrap-anywhere"
-                  >
-                    {pharmacy.contact.email}
-                  </a>
+              {footerEmails.length > 0 ? (
+                <li className="flex items-start gap-2.5 min-w-0">
+                  <Mail
+                    className="h-4 w-4 shrink-0 text-primary mt-0.5"
+                    aria-hidden="true"
+                  />
+                  <span className="wrap-anywhere">
+                    {footerEmails.map((addr, index) => (
+                      <span key={addr}>
+                        {index > 0 ? ", " : null}
+                        <a
+                          href={`mailto:${addr}`}
+                          className="hover:text-primary transition-colors"
+                        >
+                          {addr}
+                        </a>
+                      </span>
+                    ))}
+                  </span>
                 </li>
               ) : null}
               <li className="flex items-start gap-2.5 min-w-0">
